@@ -1,0 +1,240 @@
+"""
+API route endpoint tests.
+
+Tests all Flask endpoints for correct status codes, response structure,
+security headers, health/version status, and error handling.
+"""
+
+import json
+from typing import Any
+
+
+class TestIndexRoute:
+    """Tests for GET /"""
+
+    def test_index_returns_html(self, client: Any) -> None:
+        """Index route should return 200 with HTML content."""
+        resp = client.get("/")
+        assert resp.status_code == 200
+        assert b"Drug-Target Interaction Visualizer" in resp.data
+
+    def test_index_content_type(self, client: Any) -> None:
+        """Index should return text/html content type."""
+        resp = client.get("/")
+        assert "text/html" in resp.content_type
+
+
+class TestHealthAndVersionRoutes:
+    """Tests for GET /api/v1/health, GET /health, GET /version."""
+
+    def test_health_endpoint(self, client: Any) -> None:
+        """Health endpoint should return 200 with healthy status and metadata."""
+        for path in ["/api/v1/health", "/api/health"]:
+            resp = client.get(path)
+            assert resp.status_code == 200
+            data = resp.get_json()
+            assert data["status"] == "healthy"
+            assert "version" in data
+            assert "timestamp" in data
+            assert "uptime" in data
+
+    def test_version_endpoint(self, client: Any) -> None:
+        """Version endpoint should return active version and API prefix."""
+        for path in ["/api/v1/version", "/api/version"]:
+            resp = client.get(path)
+            assert resp.status_code == 200
+            data = resp.get_json()
+            assert "version" in data
+            assert data["api"] == "v1"
+
+    def test_security_headers_present(self, client: Any) -> None:
+        """Security headers should be set on API responses."""
+        resp = client.get("/api/v1/health")
+        assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+        assert resp.headers.get("X-Frame-Options") == "SAMEORIGIN"
+        assert resp.headers.get("X-XSS-Protection") == "1; mode=block"
+
+
+class TestOpenApiDocumentation:
+    """Tests for Swagger UI and OpenAPI JSON endpoints."""
+
+    def test_docs_swagger_ui_endpoint(self, client: Any) -> None:
+        """Swagger UI docs page should return 200."""
+        resp = client.get("/docs/")
+        assert resp.status_code == 200
+        assert b"swagger" in resp.data.lower() or b"flasgger" in resp.data.lower()
+
+    def test_openapi_json_endpoint(self, client: Any) -> None:
+        """OpenAPI JSON spec endpoint should return 200 and valid JSON."""
+        resp = client.get("/openapi.json")
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert "swagger" in data or "openapi" in data
+
+
+class TestCompoundRoute:
+    """Tests for GET /api/compound and /api/v1/compound"""
+
+    def test_compound_empty_query_returns_400(self, client: Any) -> None:
+        """Empty query should return 400."""
+        resp = client.get("/api/compound")
+        assert resp.status_code == 400
+        data = resp.get_json()
+        assert "error" in data
+
+    def test_compound_empty_string_query_returns_400(self, client: Any) -> None:
+        """Whitespace-only query should return 400."""
+        resp = client.get("/api/compound?query=   ")
+        assert resp.status_code == 400
+
+    def test_compound_too_long_query_returns_400(self, client: Any) -> None:
+        """Query exceeding max length should return 400."""
+        long_query = "A" * 1000
+        resp = client.get(f"/api/compound?query={long_query}")
+        assert resp.status_code == 400
+        data = resp.get_json()
+        assert "too long" in data["error"]
+
+    def test_v1_compound_route_works(self, client: Any) -> None:
+        """The /api/v1/ versioned route should also work."""
+        resp = client.get("/api/v1/compound")
+        assert resp.status_code == 400  # No query, but route exists
+
+
+class TestAnalyzeRoute:
+    """Tests for POST /api/analyze and /api/v1/analyze"""
+
+    def test_analyze_valid_aspirin(self, client: Any) -> None:
+        """Analyzing aspirin SMILES should return full descriptor set."""
+        resp = client.post(
+            "/api/analyze",
+            data=json.dumps({"smiles": "CC(=O)OC1=CC=CC=C1C(=O)O"}),
+            content_type="application/json",
+        )
+        assert resp.status_code == 200
+        data = resp.get_json()
+
+        expected_keys = [
+            "name",
+            "mw",
+            "logp",
+            "hbd",
+            "hba",
+            "tpsa",
+            "rot_bonds",
+            "qed",
+            "rings",
+            "aromatic_rings",
+            "fsp3",
+            "complexity",
+            "targets",
+            "svg2d",
+            "mblock",
+        ]
+        for key in expected_keys:
+            assert key in data, f"Missing key: {key}"
+
+        assert 170 < data["mw"] < 190
+        assert 0 < data["logp"] < 3
+        assert data["hbd"] >= 0
+        assert data["hba"] >= 0
+        assert data["qed"] > 0
+        assert isinstance(data["targets"], list)
+        assert len(data["targets"]) > 0
+        assert len(data["svg2d"]) > 100
+        assert data["mblock"] is not None
+
+    def test_analyze_valid_caffeine(self, client: Any) -> None:
+        """Analyzing caffeine SMILES should return valid descriptors."""
+        resp = client.post(
+            "/api/analyze",
+            data=json.dumps({"smiles": "CN1C=NC2=C1C(=O)N(C(=O)N2C)C"}),
+            content_type="application/json",
+        )
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert 190 < data["mw"] < 200
+        assert data["rings"] >= 2
+
+    def test_analyze_invalid_smiles_returns_400(self, client: Any) -> None:
+        """Invalid SMILES string should return 400."""
+        resp = client.post(
+            "/api/analyze",
+            data=json.dumps({"smiles": "NOT_A_SMILES_STRING"}),
+            content_type="application/json",
+        )
+        assert resp.status_code == 400
+        data = resp.get_json()
+        assert "error" in data
+
+    def test_analyze_empty_smiles_returns_400(self, client: Any) -> None:
+        """Empty SMILES should return 400."""
+        resp = client.post(
+            "/api/analyze",
+            data=json.dumps({"smiles": ""}),
+            content_type="application/json",
+        )
+        assert resp.status_code == 400
+
+    def test_analyze_no_body_returns_400(self, client: Any) -> None:
+        """Missing request body should return 400."""
+        resp = client.post(
+            "/api/analyze",
+            data=json.dumps({}),
+            content_type="application/json",
+        )
+        assert resp.status_code == 400
+
+    def test_analyze_no_json_content_type_returns_400(self, client: Any) -> None:
+        """Request without JSON content type should return 400."""
+        resp = client.post("/api/analyze", data="not json")
+        assert resp.status_code == 400
+
+    def test_analyze_too_long_smiles_returns_400(self, client: Any) -> None:
+        """SMILES exceeding max length should return 400."""
+        long_smiles = "C" * 3000
+        resp = client.post(
+            "/api/analyze",
+            data=json.dumps({"smiles": long_smiles}),
+            content_type="application/json",
+        )
+        assert resp.status_code == 400
+        data = resp.get_json()
+        assert "too long" in data["error"]
+
+    def test_v1_analyze_route_works(self, client: Any) -> None:
+        """The /api/v1/ versioned route should also work."""
+        resp = client.post(
+            "/api/v1/analyze",
+            data=json.dumps({"smiles": "CC(=O)OC1=CC=CC=C1C(=O)O"}),
+            content_type="application/json",
+        )
+        assert resp.status_code == 200
+
+
+class TestSdfRoute:
+    """Tests for GET /api/sdf and /api/v1/sdf"""
+
+    def test_sdf_empty_cid_returns_400(self, client: Any) -> None:
+        """Empty CID should return 400."""
+        resp = client.get("/api/sdf")
+        assert resp.status_code == 400
+        data = resp.get_json()
+        assert "error" in data
+
+    def test_sdf_non_numeric_cid_returns_400(self, client: Any) -> None:
+        """Non-numeric CID should return 400."""
+        resp = client.get("/api/sdf?cid=abc")
+        assert resp.status_code == 400
+        data = resp.get_json()
+        assert "numeric" in data["error"]
+
+    def test_sdf_whitespace_cid_returns_400(self, client: Any) -> None:
+        """Whitespace-only CID should return 400."""
+        resp = client.get("/api/sdf?cid=   ")
+        assert resp.status_code == 400
+
+    def test_v1_sdf_route_works(self, client: Any) -> None:
+        """The /api/v1/ versioned route should also work."""
+        resp = client.get("/api/v1/sdf")
+        assert resp.status_code == 400

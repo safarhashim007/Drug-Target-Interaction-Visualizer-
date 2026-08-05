@@ -1,0 +1,59 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MainLayout } from '@/components/layouts/MainLayout';
+
+import { DashboardPage } from '@/pages/DashboardPage';
+import { CopilotPage } from '@/pages/CopilotPage';
+import { CompoundSearchPage } from '@/pages/CompoundSearchPage';
+import { MolecularIntelligencePage } from '@/pages/MolecularIntelligencePage';
+import { ADMETPage } from '@/pages/ADMETPage';
+import { BindingAffinityPage } from '@/pages/BindingAffinityPage';
+import { VirtualScreeningPage } from '@/pages/VirtualScreeningPage';
+import { DockingPage } from '@/pages/DockingPage';
+import { KnowledgeGraphPage } from '@/pages/KnowledgeGraphPage';
+import { DrugRepurposingPage } from '@/pages/DrugRepurposingPage';
+import { LeadOptimizationPage } from '@/pages/LeadOptimizationPage';
+import { SimulationPage } from '@/pages/SimulationPage';
+import { ReportsPage } from '@/pages/ReportsPage';
+import { SettingsPage } from '@/pages/SettingsPage';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
+
+export const App: React.FC = () => {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<MainLayout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="copilot" element={<CopilotPage />} />
+            <Route path="compound-search" element={<CompoundSearchPage />} />
+            <Route path="molecular-intelligence" element={<MolecularIntelligencePage />} />
+            <Route path="admet" element={<ADMETPage />} />
+            <Route path="binding-affinity" element={<BindingAffinityPage />} />
+
+            <Route path="virtual-screening" element={<VirtualScreeningPage />} />
+            <Route path="docking" element={<DockingPage />} />
+            <Route path="knowledge-graph" element={<KnowledgeGraphPage />} />
+            <Route path="drug-repurposing" element={<DrugRepurposingPage />} />
+            <Route path="lead-optimization" element={<LeadOptimizationPage />} />
+            <Route path="simulation" element={<SimulationPage />} />
+            <Route path="reports" element={<ReportsPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+};
+
+export default App;

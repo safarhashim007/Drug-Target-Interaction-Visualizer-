@@ -1,0 +1,14 @@
+{
+  "name": "solubility",
+  "version": "4.1.0",
+  "task_type": "regression",
+  "dataset": "MoleculeNet-ESOL",
+  "algorithm": "RandomForestRegressor",
+  "feature_dim": 1034,
+  "training_date": "2026-08-05",
+  "metrics": {
+    "rmse": 0.1023,
+    "r2": 0.9899
+  },
+  "prediction_source": "Machine Learning"
+}

@@ -18,3 +18,10 @@ __pycache__/
 .vscode/
 .idea/
 flask_log.txt
+
+# Tool Caches & Coverage
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

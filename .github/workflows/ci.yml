@@ -1,0 +1,52 @@
+name: CI/CD Production Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    name: Lint, Test & Security Audit
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python 3.13
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.13'
+
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt pytest pytest-cov bandit
+
+    - name: Security Scan (Bandit)
+      run: |
+        bandit -r ai/ api/ services/ -x tests/
+
+    - name: Run Pytest Suite with Coverage
+      run: |
+        pytest --cov=. --cov-report=term-missing --cov-fail-under=90
+
+  docker-build:
+    name: Build Production Docker Images
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Build Backend Image
+      run: |
+        docker build -t dtiv-backend:latest .
+
+    - name: Build Frontend Image
+      run: |
+        docker build -t dtiv-frontend:latest -f frontend/Dockerfile .

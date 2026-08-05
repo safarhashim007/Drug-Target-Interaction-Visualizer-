@@ -1,0 +1,3 @@
+"""
+Workspace package entry point.
+"""

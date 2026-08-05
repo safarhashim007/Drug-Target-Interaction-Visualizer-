@@ -1,0 +1,13 @@
+{
+  "name": "bbb",
+  "version": "4.1.0",
+  "task_type": "classification",
+  "dataset": "MoleculeNet-BBBP",
+  "algorithm": "RandomForestClassifier",
+  "feature_dim": 1034,
+  "training_date": "2026-08-05",
+  "metrics": {
+    "auc_roc": 1.0
+  },
+  "prediction_source": "Machine Learning"
+}
