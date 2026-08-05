@@ -7,8 +7,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
+    libexpat1 \
     libxrender1 \
     libxext6 \
+    libsm6 \
+    libx11-6 \
+    libglib2.0-0 \
+    fontconfig \
+    libcairo2 \
+    libgl1 \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -23,8 +30,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PORT=5000
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    libexpat1 \
     libxrender1 \
     libxext6 \
+    libsm6 \
+    libx11-6 \
+    libglib2.0-0 \
+    fontconfig \
+    libcairo2 \
+    libgl1 \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
