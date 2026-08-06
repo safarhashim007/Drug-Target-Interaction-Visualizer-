@@ -1,6 +1,13 @@
-# Multi-stage production Dockerfile for Backend Flask API
-FROM python:3.13-slim AS builder
+# Stage 1: Build React 19 Frontend
+FROM node:20-alpine AS frontend-builder
+WORKDIR /app/frontend
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
 
+# Stage 2: Build Python dependencies
+FROM python:3.13-slim AS builder
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -22,6 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Stage 3: Production Runner
 FROM python:3.13-slim AS runner
 
 WORKDIR /app
@@ -46,6 +54,7 @@ COPY --from=builder /usr/local/lib/python3.13/site-packages /usr/local/lib/pytho
 COPY --from=builder /usr/local/bin /usr/local/bin
 
 COPY . .
+COPY --from=frontend-builder /app/frontend/dist /app/frontend/dist
 
 RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
 USER appuser

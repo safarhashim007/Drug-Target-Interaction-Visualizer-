@@ -9,11 +9,12 @@ Prometheus metrics (GET /metrics), OpenTelemetry tracing, structured logging,
 and environment-based configuration.
 """
 
+import os
 import time
 from typing import Any, Optional, Type
 
 from flasgger import Swagger  # type: ignore
-from flask import Flask, Response, g, jsonify, render_template, request
+from flask import Flask, Response, g, jsonify, render_template, request, send_from_directory
 from flask_cors import CORS  # type: ignore
 from flask_limiter import Limiter  # type: ignore
 from flask_limiter.util import get_remote_address  # type: ignore
@@ -25,6 +26,9 @@ from utils.metrics import HTTP_REQUEST_COUNT, HTTP_REQUEST_LATENCY, init_metrics
 from utils.tracer import init_tracer
 
 logger = get_logger(__name__)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+FRONTEND_DIST_DIR = os.path.join(BASE_DIR, "frontend", "dist")
 
 
 def create_app(config_class: Optional[Type[BaseConfig]] = None) -> Flask:
@@ -41,7 +45,11 @@ def create_app(config_class: Optional[Type[BaseConfig]] = None) -> Flask:
     if config_class is None:
         config_class = get_config()
 
-    application = Flask(__name__)
+    if os.path.exists(FRONTEND_DIST_DIR):
+        application = Flask(__name__, static_folder=FRONTEND_DIST_DIR, static_url_path="")
+    else:
+        application = Flask(__name__)
+
     application.config.from_object(config_class)
     application.config["MAX_CONTENT_LENGTH"] = config_class.MAX_PAYLOAD_SIZE
 
@@ -101,9 +109,24 @@ def create_app(config_class: Optional[Type[BaseConfig]] = None) -> Flask:
     application.register_blueprint(api_bp, url_prefix="/api/v1")
     application.register_blueprint(api_bp, url_prefix="/api", name="api_compat")
 
-    # ── Index Route ──────────────────────────────────────────────────────
+    # ── Index & Single Page Application (SPA) Routing ────────────────────
     @application.route("/")
-    def index() -> Any:
+    @application.route("/<path:path>")
+    def index_or_spa(path: str = "") -> Any:
+        if path and (
+            path.startswith("api")
+            | path.startswith("metrics")
+            | path.startswith("docs")
+            | (path == "openapi.json")
+        ):
+            return jsonify({"error": "Resource not found"}), 404
+
+        if os.path.exists(FRONTEND_DIST_DIR):
+            file_path = os.path.join(FRONTEND_DIST_DIR, path)
+            if path and os.path.exists(file_path) and os.path.isfile(file_path):
+                return send_from_directory(FRONTEND_DIST_DIR, path)
+            return send_from_directory(FRONTEND_DIST_DIR, "index.html")
+
         return render_template("index.html")
 
     # ── Request Timing & Structured Logging Middleware ───────────────────
