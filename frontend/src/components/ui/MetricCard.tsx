@@ -16,7 +16,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   icon,
 }) => {
   return (
-    <div className="bg-[#0f1422] border border-white/10 rounded-[18px] p-4 flex items-start justify-between shadow-sm transition-all duration-150">
+    <div className="bg-[#111827] border border-white/[0.06] rounded-xl p-4 flex items-start justify-between shadow-sm transition-all duration-150">
       <div className="space-y-1">
         <p className="text-[11px] uppercase tracking-wider text-gray-400 font-medium">{label}</p>
         <p className="text-xl font-semibold text-white tracking-tight font-mono">{value}</p>

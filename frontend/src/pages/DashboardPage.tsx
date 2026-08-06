@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { HeroSearchWorkflow } from '@/components/ui/HeroSearchWorkflow';
-import { MetricCard } from '@/components/ui/MetricCard';
 import { ChartContainer } from '@/components/ui/ChartContainer';
+import { useAppStore } from '@/store/useAppStore';
+import { useNavigate } from 'react-router-dom';
 import {
-  BrainCircuit,
-  Target,
-  Network,
-  Activity,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  FlaskConical,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -18,6 +19,13 @@ import {
   BarChart,
   Bar,
 } from 'recharts';
+
+const QUICK_START_COMPOUNDS = [
+  { name: 'Aspirin', smiles: 'CC(=O)OC1=CC=CC=C1C(=O)O', formula: 'C₉H₈O₄' },
+  { name: 'Ibuprofen', smiles: 'CC(C)CC1=CC=C(C=C1)C(C)C(=O)O', formula: 'C₁₃H₁₈O₂' },
+  { name: 'Caffeine', smiles: 'CN1C=NC2=C1C(=O)N(C(=O)N2C)C', formula: 'C₈H₁₀N₄O₂' },
+  { name: 'Metformin', smiles: 'CN(C)C(=N)NC(=N)N', formula: 'C₄H₁₁N₅' },
+];
 
 const mockPerformanceData = [
   { name: '00:00', requests: 120, latency: 18 },
@@ -38,117 +46,164 @@ const mockCategoryData = [
 ];
 
 export const DashboardPage: React.FC = () => {
+  const { recentSearches, setSmilesInput } = useAppStore();
+  const navigate = useNavigate();
+  const [showInsights, setShowInsights] = useState(false);
+
+  const handleQuickStart = (smiles: string) => {
+    setSmilesInput(smiles);
+    navigate('/compound-search');
+  };
+
+  const handleRecentClick = (query: string) => {
+    setSmilesInput(query);
+    navigate('/compound-search');
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Hero Workflow Area (Highest Visual Hierarchy) */}
+    <div className="space-y-5">
+      {/* Primary: Molecular Analysis Workspace */}
       <HeroSearchWorkflow />
 
-      {/* Quieter KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard
-          label="Total Analyses"
-          value="3,700+"
-          subtext="v4.0 platform execution"
-          icon={<BrainCircuit className="w-4 h-4" />}
-        />
-        <MetricCard
-          label="Target Panel"
-          value="50 Targets"
-          subtext="Curated human proteins"
-          icon={<Target className="w-4 h-4" />}
-        />
-        <MetricCard
-          label="Knowledge Graph"
-          value="384 Nodes"
-          subtext="1,247 biomedical edges"
-          icon={<Network className="w-4 h-4" />}
-        />
-        <MetricCard
-          label="API Latency"
-          value="18 ms"
-          subtext="Hybrid Cache Hit Ratio: 89%"
-          icon={<Activity className="w-4 h-4" />}
-        />
+      {/* Quick Start Compounds */}
+      <div className="space-y-2">
+        <h3 className="text-[11px] font-medium text-gray-500 uppercase tracking-wider px-0.5">
+          Quick Start — Example Compounds
+        </h3>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {QUICK_START_COMPOUNDS.map((compound) => (
+            <button
+              key={compound.name}
+              onClick={() => handleQuickStart(compound.smiles)}
+              className="bg-[#111827] border border-white/[0.06] rounded-xl p-3.5 text-left hover:bg-white/[0.03] hover:border-white/[0.1] transition-all group"
+            >
+              <p className="text-xs font-semibold text-gray-200 group-hover:text-white transition-colors">
+                {compound.name}
+              </p>
+              <p className="text-[10px] text-gray-500 font-mono mt-0.5">{compound.formula}</p>
+              <p className="text-[10px] text-gray-600 font-mono mt-1 truncate">{compound.smiles}</p>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Accessible Refined Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
-          <ChartContainer
-            title="API Execution Volume & Latency"
-            explanation="Tracks 24-hour API request volume and mean inference response latency across backend clusters."
-            keyMetricLabel="Peak Throughput"
-            keyMetricValue="980 req/min"
-            updatedTimestamp="12 seconds ago"
-            tableData={mockPerformanceData.map((d) => ({
-              label: d.name,
-              value: `${d.requests} reqs (${d.latency}ms)`,
-              category: '24h Log',
-            }))}
-          >
-            <div className="h-64 mt-2">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={mockPerformanceData}>
-                  <defs>
-                    <linearGradient id="colorReq" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="name" stroke="#6b7280" fontSize={11} />
-                  <YAxis stroke="#6b7280" fontSize={11} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0f1422',
-                      borderColor: 'rgba(255,255,255,0.1)',
-                      borderRadius: '12px',
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="requests"
-                    stroke="#3b82f6"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#colorReq)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </ChartContainer>
+      {/* Recent Analyses */}
+      {recentSearches.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-[11px] font-medium text-gray-500 uppercase tracking-wider px-0.5 flex items-center gap-1.5">
+            <Clock className="w-3 h-3" />
+            Recent Analyses
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            {recentSearches.slice(0, 6).map((query, idx) => (
+              <button
+                key={`${query}-${idx}`}
+                onClick={() => handleRecentClick(query)}
+                className="px-2.5 py-1 rounded-lg text-[11px] font-mono text-gray-400 bg-white/[0.03] border border-white/[0.04] hover:bg-white/[0.06] hover:text-gray-300 transition-colors"
+              >
+                {query}
+              </button>
+            ))}
+          </div>
         </div>
+      )}
 
-        <div>
-          <ChartContainer
-            title="Analysis Categorization"
-            explanation="Distribution of computational discovery queries executed by analytical module."
-            keyMetricLabel="Top Category"
-            keyMetricValue="Descriptors (1,240)"
-            updatedTimestamp="1 minute ago"
-            tableData={mockCategoryData.map((c) => ({
-              label: c.category,
-              value: c.count,
-              category: 'Endpoint Category',
-            }))}
-          >
-            <div className="h-64 mt-2">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={mockCategoryData} layout="vertical">
-                  <XAxis type="number" stroke="#6b7280" fontSize={11} />
-                  <YAxis dataKey="category" type="category" stroke="#6b7280" fontSize={11} width={80} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0f1422',
-                      borderColor: 'rgba(255,255,255,0.1)',
-                      borderRadius: '12px',
-                    }}
-                  />
-                  <Bar dataKey="count" fill="#6366f1" radius={[0, 4, 4, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+      {/* System Insights — Collapsible Secondary Section */}
+      <div className="border-t border-white/[0.04] pt-4">
+        <button
+          onClick={() => setShowInsights(!showInsights)}
+          className="flex items-center gap-1.5 text-[11px] font-medium text-gray-500 uppercase tracking-wider hover:text-gray-400 transition-colors"
+        >
+          {showInsights ? (
+            <ChevronDown className="w-3 h-3" />
+          ) : (
+            <ChevronRight className="w-3 h-3" />
+          )}
+          System Insights
+        </button>
+
+        {showInsights && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-3 animate-in fade-in duration-200">
+            <div className="lg:col-span-2">
+              <ChartContainer
+                title="API Execution Volume & Latency"
+                explanation="Tracks 24-hour API request volume and mean inference response latency across backend clusters."
+                keyMetricLabel="Peak Throughput"
+                keyMetricValue="980 req/min"
+                updatedTimestamp="12 seconds ago"
+                tableData={mockPerformanceData.map((d) => ({
+                  label: d.name,
+                  value: `${d.requests} reqs (${d.latency}ms)`,
+                  category: '24h Log',
+                }))}
+              >
+                <div className="h-52 mt-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={mockPerformanceData}>
+                      <defs>
+                        <linearGradient id="colorReq" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2} />
+                          <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <XAxis dataKey="name" stroke="#4b5563" fontSize={10} />
+                      <YAxis stroke="#4b5563" fontSize={10} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#111827',
+                          borderColor: 'rgba(255,255,255,0.06)',
+                          borderRadius: '8px',
+                          fontSize: '11px',
+                        }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="requests"
+                        stroke="#3b82f6"
+                        strokeWidth={1.5}
+                        fillOpacity={1}
+                        fill="url(#colorReq)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </ChartContainer>
             </div>
-          </ChartContainer>
-        </div>
+
+            <div>
+              <ChartContainer
+                title="Analysis Distribution"
+                explanation="Distribution of queries by analytical module."
+                keyMetricLabel="Top Category"
+                keyMetricValue="Descriptors (1,240)"
+                updatedTimestamp="1 minute ago"
+                tableData={mockCategoryData.map((c) => ({
+                  label: c.category,
+                  value: c.count,
+                  category: 'Endpoint Category',
+                }))}
+              >
+                <div className="h-52 mt-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={mockCategoryData} layout="vertical">
+                      <XAxis type="number" stroke="#4b5563" fontSize={10} />
+                      <YAxis dataKey="category" type="category" stroke="#4b5563" fontSize={10} width={72} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#111827',
+                          borderColor: 'rgba(255,255,255,0.06)',
+                          borderRadius: '8px',
+                          fontSize: '11px',
+                        }}
+                      />
+                      <Bar dataKey="count" fill="#6366f1" radius={[0, 3, 3, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </ChartContainer>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

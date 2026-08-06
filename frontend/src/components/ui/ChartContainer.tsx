@@ -30,7 +30,7 @@ export const ChartContainer: React.FC<ChartContainerProps> = ({
 
   return (
     <div
-      className="bg-[#0f1422] border border-white/10 rounded-2xl p-5 shadow-sm space-y-4 text-gray-200"
+      className="bg-[#111827] border border-white/[0.06] rounded-xl p-5 shadow-sm space-y-4 text-gray-200"
       role="region"
       aria-label={title}
     >

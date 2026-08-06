@@ -33,7 +33,7 @@ export const AnalysisProgressPanel: React.FC<AnalysisProgressPanelProps> = ({
 
   if (status === 'running') {
     return (
-      <div className="bg-[#121829] border border-blue-500/20 rounded-2xl p-4 shadow-lg space-y-3 transition-all duration-200 animate-in fade-in">
+      <div className="bg-[#0f1520] border border-blue-500/15 rounded-xl p-4 shadow-sm space-y-3 transition-all duration-200 animate-in fade-in">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Loader2 className="w-4 h-4 text-blue-400 animate-spin" />
@@ -74,7 +74,7 @@ export const AnalysisProgressPanel: React.FC<AnalysisProgressPanelProps> = ({
 
   if (status === 'success') {
     return (
-      <div className="bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-4 shadow-sm flex items-center justify-between animate-in fade-in duration-200">
+      <div className="bg-emerald-950/30 border border-emerald-500/20 rounded-xl p-4 shadow-sm flex items-center justify-between animate-in fade-in duration-200">
         <div className="flex items-center gap-3">
           <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
           <div>
@@ -90,7 +90,7 @@ export const AnalysisProgressPanel: React.FC<AnalysisProgressPanelProps> = ({
 
   if (status === 'error') {
     return (
-      <div className="bg-red-950/30 border border-red-500/30 rounded-2xl p-4 flex items-center justify-between animate-in fade-in duration-200">
+      <div className="bg-red-950/30 border border-red-500/20 rounded-xl p-4 flex items-center justify-between animate-in fade-in duration-200">
         <div className="flex items-center gap-3">
           <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
           <div>
