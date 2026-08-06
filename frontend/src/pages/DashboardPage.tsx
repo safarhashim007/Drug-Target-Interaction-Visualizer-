@@ -1,17 +1,12 @@
 import React from 'react';
-import { Card } from '@/components/ui/Card';
+import { HeroSearchWorkflow } from '@/components/ui/HeroSearchWorkflow';
 import { MetricCard } from '@/components/ui/MetricCard';
-import { useAppStore } from '@/store/useAppStore';
+import { ChartContainer } from '@/components/ui/ChartContainer';
 import {
   BrainCircuit,
-  Pill,
   Target,
-  Filter,
   Network,
   Activity,
-  ArrowUpRight,
-  Database,
-  Sparkles,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -43,85 +38,117 @@ const mockCategoryData = [
 ];
 
 export const DashboardPage: React.FC = () => {
-  const { smilesInput, targetInput } = useAppStore();
-
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-white tracking-tight">AI Computational Discovery Dashboard</h2>
-        <p className="text-xs text-gray-400 mt-1">
-          Active Compound: <span className="font-mono text-blue-400">{smilesInput}</span> | Target:{' '}
-          <span className="font-mono text-indigo-400">{targetInput}</span>
-        </p>
-      </div>
+      {/* Hero Workflow Area (Highest Visual Hierarchy) */}
+      <HeroSearchWorkflow />
 
+      {/* Quieter KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           label="Total Analyses"
           value="3,700+"
-          subtext="v3.7 platform execution"
-          icon={<BrainCircuit className="w-5 h-5" />}
-          color="text-blue-400"
+          subtext="v4.0 platform execution"
+          icon={<BrainCircuit className="w-4 h-4" />}
         />
         <MetricCard
           label="Target Panel"
           value="50 Targets"
           subtext="Curated human proteins"
-          icon={<Target className="w-5 h-5" />}
-          color="text-indigo-400"
+          icon={<Target className="w-4 h-4" />}
         />
         <MetricCard
           label="Knowledge Graph"
           value="384 Nodes"
           subtext="1,247 biomedical edges"
-          icon={<Network className="w-5 h-5" />}
-          color="text-purple-400"
+          icon={<Network className="w-4 h-4" />}
         />
         <MetricCard
           label="API Latency"
           value="18 ms"
           subtext="Hybrid Cache Hit Ratio: 89%"
-          icon={<Activity className="w-5 h-5" />}
-          color="text-emerald-400"
+          icon={<Activity className="w-4 h-4" />}
         />
       </div>
 
+      {/* Accessible Refined Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2" title="API Execution Volume & Latency" subtitle="Real-time throughput metrics">
-          <div className="h-64 mt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={mockPerformanceData}>
-                <defs>
-                  <linearGradient id="colorReq" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="name" stroke="#4b5563" fontSize={11} />
-                <YAxis stroke="#4b5563" fontSize={11} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#111827', borderColor: '#1f293d', borderRadius: '8px' }}
-                />
-                <Area type="monotone" dataKey="requests" stroke="#3b82f6" fillOpacity={1} fill="url(#colorReq)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
+        <div className="lg:col-span-2">
+          <ChartContainer
+            title="API Execution Volume & Latency"
+            explanation="Tracks 24-hour API request volume and mean inference response latency across backend clusters."
+            keyMetricLabel="Peak Throughput"
+            keyMetricValue="980 req/min"
+            updatedTimestamp="12 seconds ago"
+            tableData={mockPerformanceData.map((d) => ({
+              label: d.name,
+              value: `${d.requests} reqs (${d.latency}ms)`,
+              category: '24h Log',
+            }))}
+          >
+            <div className="h-64 mt-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={mockPerformanceData}>
+                  <defs>
+                    <linearGradient id="colorReq" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="name" stroke="#6b7280" fontSize={11} />
+                  <YAxis stroke="#6b7280" fontSize={11} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#0f1422',
+                      borderColor: 'rgba(255,255,255,0.1)',
+                      borderRadius: '12px',
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="requests"
+                    stroke="#3b82f6"
+                    strokeWidth={2}
+                    fillOpacity={1}
+                    fill="url(#colorReq)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </ChartContainer>
+        </div>
 
-        <Card title="Analysis Categorization" subtitle="Execution breakdown by endpoint">
-          <div className="h-64 mt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={mockCategoryData} layout="vertical">
-                <XAxis type="number" stroke="#4b5563" fontSize={11} />
-                <YAxis dataKey="category" type="category" stroke="#4b5563" fontSize={11} width={80} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#111827', borderColor: '#1f293d', borderRadius: '8px' }}
-                />
-                <Bar dataKey="count" fill="#8b5cf6" radius={[0, 4, 4, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
+        <div>
+          <ChartContainer
+            title="Analysis Categorization"
+            explanation="Distribution of computational discovery queries executed by analytical module."
+            keyMetricLabel="Top Category"
+            keyMetricValue="Descriptors (1,240)"
+            updatedTimestamp="1 minute ago"
+            tableData={mockCategoryData.map((c) => ({
+              label: c.category,
+              value: c.count,
+              category: 'Endpoint Category',
+            }))}
+          >
+            <div className="h-64 mt-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={mockCategoryData} layout="vertical">
+                  <XAxis type="number" stroke="#6b7280" fontSize={11} />
+                  <YAxis dataKey="category" type="category" stroke="#6b7280" fontSize={11} width={80} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#0f1422',
+                      borderColor: 'rgba(255,255,255,0.1)',
+                      borderRadius: '12px',
+                    }}
+                  />
+                  <Bar dataKey="count" fill="#6366f1" radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </ChartContainer>
+        </div>
       </div>
     </div>
   );
