@@ -45,8 +45,9 @@ export const ChartContainer: React.FC<ChartContainerProps> = ({
           onClick={() => setShowTable(!showTable)}
           aria-expanded={showTable}
           aria-label={`Toggle accessible data table for ${title}`}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs text-gray-300 font-medium transition-colors"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs text-gray-300 font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-[#0f1422]"
         >
+
           {showTable ? (
             <>
               <BarChart3 className="w-3.5 h-3.5" />
