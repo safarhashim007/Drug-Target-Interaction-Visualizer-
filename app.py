@@ -46,7 +46,7 @@ def create_app(config_class: Optional[Type[BaseConfig]] = None) -> Flask:
         config_class = get_config()
 
     if os.path.exists(FRONTEND_DIST_DIR):
-        application = Flask(__name__, static_folder=FRONTEND_DIST_DIR, static_url_path="")
+        application = Flask(__name__, static_folder=None)
     else:
         application = Flask(__name__)
 
@@ -110,14 +110,14 @@ def create_app(config_class: Optional[Type[BaseConfig]] = None) -> Flask:
     application.register_blueprint(api_bp, url_prefix="/api", name="api_compat")
 
     # ── Index & Single Page Application (SPA) Routing ────────────────────
-    @application.route("/")
+    @application.route("/", defaults={"path": ""})
     @application.route("/<path:path>")
     def index_or_spa(path: str = "") -> Any:
         if path and (
             path.startswith("api")
-            | path.startswith("metrics")
-            | path.startswith("docs")
-            | (path == "openapi.json")
+            or path.startswith("metrics")
+            or path.startswith("docs")
+            or (path == "openapi.json")
         ):
             return jsonify({"error": "Resource not found"}), 404
 
