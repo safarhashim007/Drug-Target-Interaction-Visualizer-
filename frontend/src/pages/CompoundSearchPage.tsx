@@ -79,7 +79,7 @@ export const CompoundSearchPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-base font-semibold text-gray-200 tracking-tight">Compound Resolution & Search</h2>
+        <h2 className="text-base font-bold text-gray-900 tracking-tight">Compound Resolution & Search</h2>
         <p className="text-[11px] text-gray-500 mt-0.5">
           Resolve small-molecule identifiers, 2D structures, and RDKit descriptors by SMILES or IUPAC name.
         </p>
@@ -95,13 +95,13 @@ export const CompoundSearchPage: React.FC = () => {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Enter SMILES (e.g. CC(=O)OC1=CC=CC=C1C(=O)O) or Name (Aspirin)..."
-                className="w-full bg-[#0c1018] border border-white/[0.08] rounded-lg pl-10 pr-3.5 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 font-mono"
+                className="w-full bg-[#f3f4f6] border border-gray-200 rounded-lg pl-10 pr-3.5 py-2 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30 font-mono"
               />
             </div>
             <button
               type="submit"
               disabled={status === 'running' || !query.trim()}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-sm transition-all active:scale-[0.98]"
+              className="px-4 py-2 bg-[#047857] hover:bg-[#046c4e] disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-xs transition-all active:scale-[0.98]"
             >
               {status === 'running' ? 'Resolving…' : 'Resolve Compound'}
             </button>
@@ -115,7 +115,6 @@ export const CompoundSearchPage: React.FC = () => {
             errorMessage={errorMessage}
             onRetry={() => handleSearch({ preventDefault: () => {} } as any)}
           />
-
         </form>
       </Card>
 
@@ -124,12 +123,12 @@ export const CompoundSearchPage: React.FC = () => {
           <Card title="Chemical Identifiers" subtitle="Resolved canonical SMILES and PubChem record">
             <div className="space-y-3 font-mono text-xs">
               <div>
-                <p className="text-gray-400 text-[10px] uppercase font-medium">SMILES String</p>
-                <div className="p-3 bg-[#0c1018] border border-white/[0.06] rounded-lg break-all text-blue-400 mt-1 flex justify-between items-center">
+                <p className="text-gray-500 text-[10px] uppercase font-semibold">SMILES String</p>
+                <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg break-all text-[#059669] font-semibold mt-1 flex justify-between items-center">
                   <span>{compoundData.smiles}</span>
                   <button
                     onClick={() => navigator.clipboard.writeText(compoundData.smiles)}
-                    className="p-1 hover:bg-white/10 rounded text-gray-400 hover:text-white"
+                    className="p-1 hover:bg-gray-200 rounded text-gray-500 hover:text-gray-800"
                   >
                     <Copy className="w-3.5 h-3.5" />
                   </button>
@@ -137,13 +136,13 @@ export const CompoundSearchPage: React.FC = () => {
               </div>
               {compoundData.pubchem && (
                 <div className="grid grid-cols-2 gap-3 pt-2">
-                  <div className="p-3 bg-[#0c1018] border border-white/[0.06] rounded-lg">
-                    <p className="text-gray-400 text-[10px] uppercase font-medium">PubChem CID</p>
-                    <p className="text-white font-semibold text-sm mt-0.5">{compoundData.pubchem.cid}</p>
+                  <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
+                    <p className="text-gray-500 text-[10px] uppercase font-semibold">PubChem CID</p>
+                    <p className="text-gray-900 font-bold text-sm mt-0.5">{compoundData.pubchem.cid}</p>
                   </div>
-                  <div className="p-3 bg-[#0c1018] border border-white/[0.06] rounded-lg">
-                    <p className="text-gray-400 text-[10px] uppercase font-medium">Formula</p>
-                    <p className="text-white font-semibold text-sm mt-0.5">{compoundData.pubchem.formula}</p>
+                  <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
+                    <p className="text-gray-500 text-[10px] uppercase font-semibold">Formula</p>
+                    <p className="text-gray-900 font-bold text-sm mt-0.5">{compoundData.pubchem.formula}</p>
                   </div>
                 </div>
               )}
@@ -152,29 +151,29 @@ export const CompoundSearchPage: React.FC = () => {
 
           <Card title="Physicochemical Descriptors" subtitle="Calculated via RDKit engine">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 font-mono text-xs">
-              <div className="p-3 bg-[#0c1018] border border-white/[0.06] rounded-lg">
-                <p className="text-gray-400 text-[10px] uppercase font-medium">MW (Da)</p>
-                <p className="text-white font-bold text-base mt-1">{compoundData.descriptors?.mw || '-'}</p>
+              <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
+                <p className="text-gray-500 text-[10px] uppercase font-semibold">MW (Da)</p>
+                <p className="text-gray-900 font-bold text-base mt-1">{compoundData.descriptors?.mw || '-'}</p>
               </div>
-              <div className="p-3 bg-[#0c1018] border border-white/[0.06] rounded-lg">
-                <p className="text-gray-400 text-[10px] uppercase font-medium">LogP</p>
-                <p className="text-white font-bold text-base mt-1">{compoundData.descriptors?.logp || '-'}</p>
+              <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
+                <p className="text-gray-500 text-[10px] uppercase font-semibold">LogP</p>
+                <p className="text-gray-900 font-bold text-base mt-1">{compoundData.descriptors?.logp || '-'}</p>
               </div>
-              <div className="p-3 bg-[#0c1018] border border-white/[0.06] rounded-lg">
-                <p className="text-gray-400 text-[10px] uppercase font-medium">TPSA (Å²)</p>
-                <p className="text-white font-bold text-base mt-1">{compoundData.descriptors?.tpsa || '-'}</p>
+              <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
+                <p className="text-gray-500 text-[10px] uppercase font-semibold">TPSA (Å²)</p>
+                <p className="text-gray-900 font-bold text-base mt-1">{compoundData.descriptors?.tpsa || '-'}</p>
               </div>
-              <div className="p-3 bg-[#0c1018] border border-white/[0.06] rounded-lg">
-                <p className="text-gray-400 text-[10px] uppercase font-medium">H-Donors</p>
-                <p className="text-white font-bold text-base mt-1">{compoundData.descriptors?.hbd ?? '-'}</p>
+              <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
+                <p className="text-gray-500 text-[10px] uppercase font-semibold">H-Donors</p>
+                <p className="text-gray-900 font-bold text-base mt-1">{compoundData.descriptors?.hbd ?? '-'}</p>
               </div>
-              <div className="p-3 bg-[#0c1018] border border-white/[0.06] rounded-lg">
-                <p className="text-gray-400 text-[10px] uppercase font-medium">H-Acceptors</p>
-                <p className="text-white font-bold text-base mt-1">{compoundData.descriptors?.hba ?? '-'}</p>
+              <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
+                <p className="text-gray-500 text-[10px] uppercase font-semibold">H-Acceptors</p>
+                <p className="text-gray-900 font-bold text-base mt-1">{compoundData.descriptors?.hba ?? '-'}</p>
               </div>
-              <div className="p-3 bg-[#0c1018] border border-white/[0.06] rounded-lg">
-                <p className="text-gray-400 text-[10px] uppercase font-medium">Rot. Bonds</p>
-                <p className="text-white font-bold text-base mt-1">{compoundData.descriptors?.rot_bonds ?? '-'}</p>
+              <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
+                <p className="text-gray-500 text-[10px] uppercase font-semibold">Rot. Bonds</p>
+                <p className="text-gray-900 font-bold text-base mt-1">{compoundData.descriptors?.rot_bonds ?? '-'}</p>
               </div>
             </div>
           </Card>

@@ -30,24 +30,23 @@ export const ChartContainer: React.FC<ChartContainerProps> = ({
 
   return (
     <div
-      className="bg-[#111827] border border-white/[0.06] rounded-xl p-5 shadow-sm space-y-4 text-gray-200"
+      className="bg-white border border-gray-200 rounded-xl p-5 shadow-xs space-y-4 text-gray-800"
       role="region"
       aria-label={title}
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-sm font-semibold text-white tracking-tight">{title}</h3>
-          <p className="text-xs text-gray-400 mt-0.5">{explanation}</p>
+          <h3 className="text-sm font-bold text-gray-900 tracking-tight">{title}</h3>
+          <p className="text-xs text-gray-500 mt-0.5">{explanation}</p>
         </div>
 
         <button
           onClick={() => setShowTable(!showTable)}
           aria-expanded={showTable}
           aria-label={`Toggle accessible data table for ${title}`}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs text-gray-300 font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-[#0f1422]"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 border border-gray-200 text-xs text-gray-700 font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
         >
-
           {showTable ? (
             <>
               <BarChart3 className="w-3.5 h-3.5" />
@@ -63,10 +62,10 @@ export const ChartContainer: React.FC<ChartContainerProps> = ({
       </div>
 
       {/* Key Metric & Timestamp Sub-bar */}
-      <div className="flex items-center justify-between text-xs py-2 px-3 bg-white/[0.02] border border-white/5 rounded-xl">
+      <div className="flex items-center justify-between text-xs py-2 px-3 bg-gray-50 border border-gray-100 rounded-lg">
         <div className="flex items-center gap-2">
-          <span className="text-gray-400 font-medium">{keyMetricLabel}:</span>
-          <span className="font-semibold text-blue-400 font-mono">{keyMetricValue}</span>
+          <span className="text-gray-500 font-medium">{keyMetricLabel}:</span>
+          <span className="font-bold text-emerald-700 font-mono">{keyMetricValue}</span>
         </div>
         <div className="flex items-center gap-1 text-[11px] text-gray-400 font-mono">
           <Clock className="w-3 h-3" />
@@ -79,18 +78,18 @@ export const ChartContainer: React.FC<ChartContainerProps> = ({
         <div className="overflow-x-auto max-h-64 scrollbar-thin">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-white/10 text-gray-400 uppercase tracking-wider text-[10px]">
+              <tr className="border-b border-gray-200 text-gray-500 uppercase tracking-wider text-[10px]">
                 <th className="py-2 px-3 font-semibold">Parameter / Entry</th>
                 <th className="py-2 px-3 font-semibold text-right">Value</th>
                 {tableData[0]?.category && <th className="py-2 px-3 font-semibold">Category</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 font-mono">
+            <tbody className="divide-y divide-gray-100 font-mono">
               {tableData.map((row, idx) => (
-                <tr key={idx} className="hover:bg-white/[0.02]">
-                  <td className="py-2 px-3 text-gray-300">{row.label}</td>
-                  <td className="py-2 px-3 text-right text-blue-300 font-semibold">{row.value}</td>
-                  {row.category && <td className="py-2 px-3 text-gray-400 text-[11px]">{row.category}</td>}
+                <tr key={idx} className="hover:bg-gray-50">
+                  <td className="py-2 px-3 text-gray-700">{row.label}</td>
+                  <td className="py-2 px-3 text-right text-emerald-700 font-semibold">{row.value}</td>
+                  {row.category && <td className="py-2 px-3 text-gray-500 text-[11px]">{row.category}</td>}
                 </tr>
               ))}
             </tbody>
