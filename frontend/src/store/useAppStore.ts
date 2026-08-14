@@ -22,9 +22,9 @@ export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       theme: 'dark',
-      smilesInput: 'CC(=O)OC1=CC=CC=C1C(=O)O', // Default Aspirin
-      targetInput: 'EGFR',
-      recentSearches: ['Aspirin', 'Ibuprofen', 'CC(=O)OC1=CC=CC=C1C(=O)O'],
+      smilesInput: '',
+      targetInput: '',
+      recentSearches: [],
       report: {
         status: 'idle',
         data: null,
@@ -59,7 +59,7 @@ export const useAppStore = create<AppState>()(
         set({ report: { status: 'idle', data: null, error: null } }),
     }),
     {
-      name: 'dtiv-app-state',
+      name: 'dtiv-app-state-v2',
       partialize: (state) => ({
         theme: state.theme,
         smilesInput: state.smilesInput,

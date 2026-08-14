@@ -6,13 +6,14 @@ import { Sparkles, RefreshCw, Search, Download } from 'lucide-react';
 
 export const DrugRepurposingPage: React.FC = () => {
   const { smilesInput } = useAppStore();
-  const [queryDrug, setQueryDrug] = useState(smilesInput || 'Aspirin');
+  const [queryDrug, setQueryDrug] = useState(smilesInput || '');
   const [data, setData] = useState<RepurposingResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchRepurposing = async (drugName: string) => {
-    const input = drugName.trim() || 'Aspirin';
+    const input = drugName.trim();
+    if (!input) return;
     setLoading(true);
     setError(null);
     try {
@@ -30,12 +31,16 @@ export const DrugRepurposingPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchRepurposing(smilesInput || 'Aspirin');
+    if (smilesInput) {
+      fetchRepurposing(smilesInput);
+    }
   }, [smilesInput]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchRepurposing(queryDrug);
+    if (queryDrug.trim()) {
+      fetchRepurposing(queryDrug);
+    }
   };
 
   const handleExportCsv = async () => {

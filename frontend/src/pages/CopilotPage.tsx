@@ -25,8 +25,9 @@ import {
 
 export const CopilotPage: React.FC = () => {
   const { smilesInput, targetInput } = useAppStore();
-  const [query, setQuery] = useState(smilesInput || 'Aspirin');
-  const [target, setTarget] = useState(targetInput || 'COX2');
+  const [query, setQuery] = useState(smilesInput || '');
+  const [target, setTarget] = useState(targetInput || '');
+
 
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
