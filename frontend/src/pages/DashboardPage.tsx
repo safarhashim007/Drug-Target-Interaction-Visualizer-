@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { HeroSearchWorkflow } from '@/components/ui/HeroSearchWorkflow';
 import { MolViewer } from '@/components/ui/MolViewer';
-import { ResearchReportGenerator } from '@/components/ui/ResearchReportGenerator';
 import { useAppStore } from '@/store/useAppStore';
 import { useNavigate } from 'react-router-dom';
 import { Clock, ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
+
 
 
 export const DashboardPage: React.FC = () => {
@@ -266,12 +266,6 @@ export const DashboardPage: React.FC = () => {
               </div>
             </section>
           )}
-
-          {/* Section: AI Research Report Generator */}
-          <ResearchReportGenerator
-            analysisResult={analysisResult}
-            targetProtein={targetInput}
-          />
         </div>
       )}
     </div>
