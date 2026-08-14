@@ -395,6 +395,9 @@ class TestADMETAPIEndpoint:
         assert "predictions" in data
         assert "summary" in data
         assert data["predictions"]["hia"]["prediction"] == "High"
+        assert data["predictions"]["solubility"]["classification"] in ("Soluble", "Highly soluble")
+        assert data["predictions"]["bbb"]["classification"] in ("Penetrant", "Non-penetrant")
+        assert data["predictions"]["ames"]["classification"] in ("Mutagenic", "Non-mutagenic")
 
     def test_backward_compatible_admet_endpoint(self, client: Any) -> None:
         """POST /api/predict-admet should also succeed."""

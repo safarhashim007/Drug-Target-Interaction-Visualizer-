@@ -37,16 +37,16 @@ def validate_search_query(query: Optional[str]) -> str:
 
 def validate_smiles(smiles: Optional[str]) -> str:
     """
-    Validate a SMILES string input.
+    Validate a SMILES string input or resolve a compound name to canonical SMILES.
 
     Args:
-        smiles: Raw SMILES string from request body.
+        smiles: Raw SMILES string or compound name from request body.
 
     Returns:
-        Stripped, validated SMILES string.
+        Stripped, validated, canonical SMILES string.
 
     Raises:
-        ValidationError: If SMILES is empty or exceeds max length.
+        ValidationError: If input is empty, exceeds max length, or cannot be resolved/parsed.
     """
     if not smiles or not smiles.strip():
         raise ValidationError("No SMILES provided")
@@ -56,7 +56,27 @@ def validate_smiles(smiles: Optional[str]) -> str:
     if len(cleaned) > Config.MAX_SMILES_LENGTH:
         raise ValidationError(f"SMILES too long (max {Config.MAX_SMILES_LENGTH} characters)")
 
-    return cleaned
+    from services import descriptor_service, pubchem_service
+    from utils.exceptions import InvalidSmilesError
+
+    try:
+        descriptor_service.parse_smiles(cleaned)
+        return cleaned
+    except (InvalidSmilesError, Exception):
+        # If not a valid SMILES string, attempt to resolve as compound name
+        try:
+            pubchem_data = pubchem_service.lookup_compound(cleaned)
+            if pubchem_data and "smiles" in pubchem_data and pubchem_data["smiles"]:
+                resolved_smiles = pubchem_data["smiles"]
+                descriptor_service.parse_smiles(resolved_smiles)
+                return resolved_smiles
+        except Exception:
+            pass
+
+        raise ValidationError(
+            f"Invalid SMILES or unresolvable compound name: '{cleaned}'. "
+            "Please provide a valid SMILES string or compound name."
+        )
 
 
 def validate_cid(cid: Optional[str]) -> str:

@@ -16,6 +16,7 @@ class CompoundResponse:
     name: str
     smiles: str
     cid: Optional[int] = None
+    formula: Optional[str] = None
     mw: Optional[float] = None
     logp: Optional[float] = None
     tpsa: Optional[float] = None
@@ -50,6 +51,7 @@ class AnalysisResponse:
     """Schema for /api/v1/analyze response."""
 
     name: str
+    smiles: str
     mw: float
     logp: float
     hbd: int
@@ -61,6 +63,8 @@ class AnalysisResponse:
     aromatic_rings: int
     fsp3: float
     complexity: float
+    formula: str = ""
+    descriptors: Dict[str, Any] = field(default_factory=dict)
     targets: List[Any] = field(default_factory=list)
     svg2d: str = ""
     mblock: Optional[str] = None

@@ -28,6 +28,7 @@ from services import (
     simulation_service,
     visualization_service,
 )
+from utils.exceptions import InvalidSmilesError, ValidationError
 from utils.logger import get_logger, log_structured
 
 logger = get_logger(__name__)
@@ -129,7 +130,8 @@ def get_compound() -> Any:
       502:
         description: PubChem API service error
     """
-    query = validate_search_query(request.args.get("query", ""))
+    raw_query = request.args.get("query") or request.args.get("q") or ""
+    query = validate_search_query(raw_query)
     result = pubchem_service.lookup_compound(query)
     log_structured(logger, 20, "Compound query resolved", endpoint="/compound", query=query)
     return jsonify(result)
@@ -166,46 +168,77 @@ def get_sdf() -> Any:
 def analyze() -> Any:
     """
     Run local RDKit molecular property calculation and target interaction inference.
+    Accepts SMILES or compound name.
     ---
     tags:
-      - Analysis
+        - Analysis
     parameters:
-      - in: body
-        name: body
-        required: true
-        schema:
-          type: object
-          required:
-            - smiles
-          properties:
-            smiles:
-              type: string
-              example: CC(=O)OC1=CC=CC=C1C(=O)O
+        - in: body
+          name: body
+          required: true
+          schema:
+            type: object
+            required:
+              - smiles
+            properties:
+              smiles:
+                type: string
+                example: CC(=O)OC1=CC=CC=C1C(=O)O
     responses:
-      200:
-        description: Complete chemical property descriptors and predicted target interactions
-      400:
-        description: Invalid or unparseable SMILES string
+        200:
+          description: Complete chemical property descriptors and predicted target interactions
+        400:
+          description: Invalid or unparseable SMILES string or compound name
     """
     validate_payload_size(request.content_length)
 
     data = request.get_json(silent=True) or {}
-    smiles = validate_smiles(data.get("smiles", ""))
+    smiles_or_name = data.get("smiles", "").strip()
+    if not smiles_or_name:
+        raise ValidationError("No compound input (SMILES or Name) provided")
 
-    mol = descriptor_service.parse_smiles(smiles)
+    if len(smiles_or_name) > Config.MAX_SMILES_LENGTH:
+        raise ValidationError(f"Input too long (max {Config.MAX_SMILES_LENGTH} characters)")
+
+    mol = None
+    canonical_smiles = smiles_or_name
+    pubchem_data = None
+
+    try:
+        mol = descriptor_service.parse_smiles(smiles_or_name)
+    except InvalidSmilesError:
+        # Not a valid SMILES, try resolving as name via PubChem
+        try:
+            pubchem_data = pubchem_service.lookup_compound(smiles_or_name)
+            canonical_smiles = pubchem_data["smiles"]
+            mol = descriptor_service.parse_smiles(canonical_smiles)
+        except Exception:
+            raise ValidationError(
+                f"Could not resolve compound input '{smiles_or_name}'. "
+                "Please enter a valid compound name or SMILES."
+            )
+
     descriptors = descriptor_service.calculate_descriptors(mol)
     targets = interaction_service.detect_interactions(mol)
     svg2d = visualization_service.generate_2d_svg(mol)
     mblock = visualization_service.generate_3d_molblock(mol)
-    compound_name = pubchem_service.get_compound_name(smiles, mol)
+    
+    if pubchem_data:
+        compound_name = pubchem_data.get("name", smiles_or_name)
+    else:
+        compound_name = pubchem_service.get_compound_name(canonical_smiles, mol)
 
     result: Dict[str, Any] = {
         "name": compound_name,
+        "smiles": canonical_smiles,
         **descriptors,
+        "descriptors": descriptors,
         "targets": targets,
         "svg2d": svg2d,
         "mblock": mblock,
     }
+    if pubchem_data:
+        result["pubchem"] = pubchem_data
 
     log_structured(
         logger,
@@ -213,7 +246,7 @@ def analyze() -> Any:
         "Molecular analysis complete",
         endpoint="/analyze",
         compound=compound_name,
-        smiles_len=len(smiles),
+        smiles_len=len(canonical_smiles),
     )
     return jsonify(result)
 
@@ -359,16 +392,26 @@ def predict_affinity_route() -> Any:
     validate_payload_size(request.content_length)
 
     data = request.get_json(silent=True) or {}
-    smiles = validate_smiles(data.get("smiles", ""))
-    raw_fasta = data.get("target_fasta") or data.get("target_symbol") or ""
+    smiles = validate_smiles(data.get("smiles", "") or data.get("compound", ""))
 
-    # Allow looking up fasta by target symbol if fasta not given
-    if raw_fasta and not raw_fasta.startswith(">") and len(raw_fasta) < 20:
-        looked_up = get_target_fasta(raw_fasta)
-        if looked_up:
-            raw_fasta = looked_up
+    raw_fasta = data.get("target_fasta")
+    raw_symbol = data.get("target_symbol") or data.get("target")
 
-    target_fasta = validate_target_fasta(raw_fasta)
+    if raw_fasta is not None and str(raw_fasta).strip():
+        target_fasta = validate_target_fasta(str(raw_fasta).strip())
+    elif raw_symbol is not None and str(raw_symbol).strip():
+        sym = str(raw_symbol).strip()
+        looked_up = get_target_fasta(sym)
+        if not looked_up:
+            from ai.protein import validate_protein_sequence
+
+            if validate_protein_sequence(sym):
+                looked_up = f">custom_target\n{sym}"
+            else:
+                looked_up = get_target_fasta("EGFR") or get_target_fasta("COX2")
+        target_fasta = validate_target_fasta(looked_up)
+    else:
+        target_fasta = validate_target_fasta(get_target_fasta("EGFR") or get_target_fasta("COX2"))
 
     fasta_hash = abs(hash(target_fasta))
     cache_key = f"affinity:{smiles}:{fasta_hash}"
@@ -577,7 +620,12 @@ def repurpose_drug_route() -> Any:
     validate_payload_size(request.content_length)
 
     data = request.get_json(silent=True) or {}
-    drug_input = str(data.get("drug") or data.get("smiles") or "").strip()
+    drug_input = str(
+        data.get("drug")
+        or data.get("drug_input")
+        or data.get("smiles")
+        or ""
+    ).strip()
 
     if not drug_input:
         from utils.exceptions import ValidationError

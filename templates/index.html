@@ -21,24 +21,26 @@
       --accent: #1D9E75;
       --accent2: #0F6E56;
       --accent-light: #E1F5EE;
-      --hot: #D85A30;
-      --hot-light: #FAECE7;
-      --purple: #7F77DD;
-      --purple-light: #EEEDFE;
+      --accent3: #4CAF87;
+      --accent-pale: #F0FAF5;
+      --warn: #2D8A60;
+      --warn-light: #D4F0E5;
+      --purple: #2E9E6A;
+      --purple-light: #D9F2E8;
       --bg-primary: #ffffff;
-      --bg-secondary: #f0f2f5;
-      --text-primary: #1a1a18;
-      --text-secondary: #555550;
-      --text-tertiary: #888882;
-      --border: rgba(0, 0, 0, 0.08);
-      --border-med: rgba(0, 0, 0, 0.18);
+      --bg-secondary: #f4fbf8;
+      --text-primary: #0d2b1e;
+      --text-secondary: #3d6655;
+      --text-tertiary: #6a9e87;
+      --border: rgba(29, 158, 117, 0.12);
+      --border-med: rgba(29, 158, 117, 0.22);
       --radius-md: 10px;
       --radius-lg: 16px;
-      --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.04);
+      --shadow-sm: 0 4px 16px rgba(29, 158, 117, 0.06);
     }
 
     body {
-      background: #f0f2f5;
+      background: #ffffff;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
       min-height: 100vh;
       padding: 2rem 1rem;
@@ -462,9 +464,9 @@
     }
 
     .rule-row.fail {
-      border-left-color: var(--hot);
-      background: linear-gradient(90deg, #FAECE7 0%, var(--bg-primary) 100%);
-      border-color: rgba(216, 90, 48, 0.3);
+      border-left-color: #5BA888;
+      background: linear-gradient(90deg, #EAF7F2 0%, var(--bg-primary) 100%);
+      border-color: rgba(29, 158, 117, 0.18);
     }
 
     .rule-main {
@@ -482,7 +484,7 @@
     }
 
     .rule-icon.fail {
-      color: var(--hot);
+      color: #5BA888;
     }
 
     .rule-text {
@@ -742,18 +744,18 @@
     }
 
     .conf-high {
-      background: #E1F5EE;
+      background: #C8F0E0;
       color: var(--accent2);
     }
 
     .conf-med {
-      background: #FEF3C7;
-      color: #92400E;
+      background: #D9F2E8;
+      color: #1B6B4E;
     }
 
     .conf-low {
-      background: #FEE2E2;
-      color: #991B1B;
+      background: #EAF7F2;
+      color: #3D8A6E;
     }
 
     .view-toggle {
@@ -970,7 +972,7 @@
       <div class="viz-panel">
         <div class="panel-head">
           <span class="panel-title">
-            <i class="ti ti-topology-star" style="font-size:15px;color:var(--purple)"></i>
+            <i class="ti ti-topology-star" style="font-size:15px;color:var(--accent)"></i>
             2D Structure
           </span>
           <span class="panel-sub" id="mol-name-2d">—</span>
@@ -1027,7 +1029,7 @@
           </div>
           <div><span class="prop-value" id="prop-logp">—</span></div>
           <div class="prop-bar">
-            <div class="prop-bar-fill" id="bar-logp" style="background:#7F77DD"></div>
+            <div class="prop-bar-fill" id="bar-logp" style="background:#4CAF87"></div>
           </div>
         </div>
         <div class="prop-card">
@@ -1044,7 +1046,7 @@
           </div>
           <div><span class="prop-value" id="prop-hbd">—</span></div>
           <div class="prop-bar">
-            <div class="prop-bar-fill" id="bar-hbd" style="background:#D85A30"></div>
+            <div class="prop-bar-fill" id="bar-hbd" style="background:#2E9E6A"></div>
           </div>
         </div>
         <div class="prop-card">
@@ -1061,7 +1063,7 @@
           </div>
           <div><span class="prop-value" id="prop-hba">—</span></div>
           <div class="prop-bar">
-            <div class="prop-bar-fill" id="bar-hba" style="background:#378ADD"></div>
+            <div class="prop-bar-fill" id="bar-hba" style="background:#0F6E56"></div>
           </div>
         </div>
         <div class="prop-card">
@@ -1078,7 +1080,7 @@
           </div>
           <div><span class="prop-value" id="prop-tpsa">—</span> <span class="prop-unit">Å²</span></div>
           <div class="prop-bar">
-            <div class="prop-bar-fill" id="bar-tpsa" style="background:#BA7517"></div>
+            <div class="prop-bar-fill" id="bar-tpsa" style="background:#5BA888"></div>
           </div>
         </div>
         <div class="prop-card">
@@ -1112,7 +1114,7 @@
           </div>
           <div><span class="prop-value" id="prop-qed">—</span></div>
           <div class="prop-bar">
-            <div class="prop-bar-fill" id="bar-qed" style="background:#854F0B"></div>
+            <div class="prop-bar-fill" id="bar-qed" style="background:#3B8A6A"></div>
           </div>
         </div>
         <div class="prop-card">
@@ -1137,7 +1139,7 @@
       <div class="lipinski-panel">
         <div class="panel-head">
           <span class="panel-title">
-            <i class="ti ti-dna" style="font-size:15px;color:var(--hot)"></i>
+            <i class="ti ti-dna" style="font-size:15px;color:var(--accent)"></i>
             Drug-likeness Rules & Radar
           </span>
           <span id="ro5-status" class="panel-sub">—</span>
@@ -1155,7 +1157,7 @@
       <div class="descriptors-panel" style="grid-column: 1 / -1; background: var(--bg-primary); border: 0.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); margin-bottom: 12px;">
         <div class="panel-head">
           <span class="panel-title">
-            <i class="ti ti-chart-radar" style="font-size:15px;color:var(--purple)"></i>
+            <i class="ti ti-chart-radar" style="font-size:15px;color:var(--accent)"></i>
             Molecular Descriptors
           </span>
           <span class="panel-sub">Structural Features</span>
@@ -1168,7 +1170,7 @@
       <div class="interaction-panel">
         <div class="panel-head">
           <span class="panel-title">
-            <i class="ti ti-target" style="font-size:15px;color:var(--hot)"></i>
+            <i class="ti ti-target" style="font-size:15px;color:var(--accent)"></i>
             Predicted Target Interactions
           </span>
           <div style="display:flex; gap:8px; align-items:center;">
@@ -1191,7 +1193,7 @@
       <div class="admet-panel" style="grid-column: 1 / -1; background: var(--bg-primary); border: 0.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); margin-bottom: 4px;">
         <div class="panel-head">
           <span class="panel-title">
-            <i class="ti ti-activity-heartbeat" style="font-size:15px;color:#D85A30"></i>
+            <i class="ti ti-activity-heartbeat" style="font-size:15px;color:var(--accent)"></i>
             ADMET Prediction Flags
           </span>
           <span class="panel-sub" id="admet-sub">Pharmacokinetics</span>
@@ -1540,7 +1542,7 @@
       viewerEl.innerHTML = '';
 
       try {
-        viewer3D = $3Dmol.createViewer(viewerEl, { backgroundColor: '#f0f2f5' });
+        viewer3D = $3Dmol.createViewer(viewerEl, { backgroundColor: '#f4fbf8' });
         viewer3D.addModel(sdfText, 'sdf');
         viewer3D.setStyle({}, { stick: { radius: 0.15 }, sphere: { scale: 0.28 } });
         viewer3D.zoomTo();
@@ -1570,7 +1572,7 @@
         datasets: [{
           label: 'Molecule Profile',
           data: normalizedData,
-          backgroundColor: 'rgba(29, 158, 117, 0.2)',
+          backgroundColor: 'rgba(29, 158, 117, 0.18)',
           borderColor: 'rgba(29, 158, 117, 1)',
           pointBackgroundColor: 'rgba(29, 158, 117, 1)',
           pointBorderColor: '#fff',
@@ -1581,8 +1583,8 @@
         {
           label: 'Ideal Rule of 5',
           data: [1, 1, 1, 1, 1, 1],
-          backgroundColor: 'rgba(127, 119, 221, 0.05)',
-          borderColor: 'rgba(127, 119, 221, 0.5)',
+          backgroundColor: 'rgba(76, 175, 135, 0.06)',
+          borderColor: 'rgba(76, 175, 135, 0.45)',
           borderWidth: 1,
           borderDash: [5, 5],
           pointRadius: 0
@@ -1724,19 +1726,19 @@
       if (n.includes('aspirin') || n.includes('ibuprofen') || n.includes('naproxen')) {
         targets = [
           { name: 'COX-1 (Irreversible)', cls: 'Cyclooxygenase', aff: 0.88, conf: 'high', col: '#1D9E75', desc: 'Acetylates active site, disabling thromboxane A2 production.' },
-          { name: 'COX-2', cls: 'Cyclooxygenase', aff: 0.79, conf: 'high', col: '#7F77DD', desc: 'Inactivates inducible inflammatory cyclooxygenase pathways.' },
-          { name: 'NF-κB Pathway', cls: 'Transcription factor', aff: 0.35, conf: 'low', col: '#D85A30', desc: 'Downstream anti-inflammatory signaling suppression.' }
+          { name: 'COX-2', cls: 'Cyclooxygenase', aff: 0.79, conf: 'high', col: '#2E9E6A', desc: 'Inactivates inducible inflammatory cyclooxygenase pathways.' },
+          { name: 'NF-κB Pathway', cls: 'Transcription factor', aff: 0.35, conf: 'low', col: '#4CAF87', desc: 'Downstream anti-inflammatory signaling suppression.' }
         ];
       } else if (n.includes('paracetamol') || n.includes('acetaminophen')) {
         targets = [
           { name: 'COX-1/COX-2', cls: 'Cyclooxygenase', aff: 0.72, conf: 'high', col: '#1D9E75', desc: 'Central prostaglandin synthesis inhibition.' },
-          { name: 'TRPA1 Channel', cls: 'Ion channel', aff: 0.58, conf: 'med', col: '#7F77DD', desc: 'Spinal antinociceptive effects.' },
-          { name: 'CB1 Receptor', cls: 'GPCR', aff: 0.41, conf: 'med', col: '#378ADD', desc: 'Cannabinoid system modulation via FAAH.' }
+          { name: 'TRPA1 Channel', cls: 'Ion channel', aff: 0.58, conf: 'med', col: '#2E9E6A', desc: 'Spinal antinociceptive effects.' },
+          { name: 'CB1 Receptor', cls: 'GPCR', aff: 0.41, conf: 'med', col: '#0F6E56', desc: 'Cannabinoid system modulation via FAAH.' }
         ];
       } else if (n.includes('caffeine')) {
         targets = [
-          { name: 'Adenosine A1/A2A', cls: 'GPCR', aff: 0.88, conf: 'high', col: '#378ADD', desc: 'Non-selective competitive antagonism promoting wakefulness.' },
-          { name: 'Phosphodiesterase', cls: 'Enzyme', aff: 0.52, conf: 'med', col: '#D85A30', desc: 'Inhibits cAMP breakdown at higher concentrations.' }
+          { name: 'Adenosine A1/A2A', cls: 'GPCR', aff: 0.88, conf: 'high', col: '#1D9E75', desc: 'Non-selective competitive antagonism promoting wakefulness.' },
+          { name: 'Phosphodiesterase', cls: 'Enzyme', aff: 0.52, conf: 'med', col: '#4CAF87', desc: 'Inhibits cAMP breakdown at higher concentrations.' }
         ];
       } else {
         targets = [
@@ -1762,12 +1764,12 @@
 
       // Define interaction types based on request
       const iTypes = [
-        { id: 'hbond', name: 'Hydrogen bonds', color: '#378ADD', dash: '0' },
-        { id: 'hydro', name: 'Hydrophobic', color: '#D85A30', dash: '5,5' },
-        { id: 'pipi', name: 'π–π stacking', color: '#E16C5A', dash: '0' },
-        { id: 'elec', name: 'Electrostatic', color: '#7F77DD', dash: '0' },
-        { id: 'vdw', name: 'van der Waals', color: '#1D9E75', dash: '2,4' },
-        { id: 'halo', name: 'Halogen bonds', color: '#3B6D11', dash: '8,4' }
+        { id: 'hbond', name: 'Hydrogen bonds', color: '#1D9E75', dash: '0' },
+        { id: 'hydro', name: 'Hydrophobic', color: '#4CAF87', dash: '5,5' },
+        { id: 'pipi', name: 'π–π stacking', color: '#0F6E56', dash: '0' },
+        { id: 'elec', name: 'Electrostatic', color: '#2E9E6A', dash: '0' },
+        { id: 'vdw', name: 'van der Waals', color: '#5BA888', dash: '2,4' },
+        { id: 'halo', name: 'Halogen bonds', color: '#3B8A6A', dash: '8,4' }
       ];
 
       // Create filter toggles
@@ -1795,7 +1797,7 @@
         for (let j = 0; j < numResidues; j++) {
           const resName = residues[Math.floor(random() * residues.length)] + (Math.floor(random() * 200) + 10);
           const nId = 'res_' + i + '_' + j;
-          nodes.push({ id: nId, label: resName, type: 'residue', radius: 16, fill: '#f0f2f5', stroke: '#cbd5e1' });
+          nodes.push({ id: nId, label: resName, type: 'residue', radius: 16, fill: '#f4fbf8', stroke: '#9FE1CB' });
           
           // Assign random interaction type
           const itype = iTypes[Math.floor(random() * iTypes.length)];
@@ -1891,17 +1893,17 @@
       
       // 1. Water Solubility
       const sol = logp > 5 ? 
-        { val: "Poor Solubility", color: "var(--hot)", icon: "ti-droplet-half-2", alert: true, desc: "High LogP indicates poor water solubility. Reduces absorption." } : 
+        { val: "Poor Solubility", color: "#5BA888", icon: "ti-droplet-half-2", alert: true, desc: "High LogP indicates poor water solubility. Reduces absorption." } : 
         { val: "Good Solubility", color: "var(--accent)", icon: "ti-droplet", alert: false, desc: "Optimal ability to dissolve in water." };
         
       // 2. GI Absorption
       const gi = tpsa < 140 ? 
         { val: "High Absorption", color: "var(--accent)", icon: "ti-stomach", alert: false, desc: "Absorbed well through the digestive system." } : 
-        { val: "Low Absorption", color: "var(--hot)", icon: "ti-stomach", alert: true, desc: "Poor absorption due to high polar surface area." };
+        { val: "Low Absorption", color: "#5BA888", icon: "ti-stomach", alert: true, desc: "Poor absorption due to high polar surface area." };
 
       // 3. LogP
       const lipo = logp > 5 ? 
-        { val: logp + " (High)", color: "var(--hot)", icon: "ti-test-pipe", alert: true, desc: "Very high lipid solubility. May cause toxicity." } : 
+        { val: logp + " (High)", color: "#4CAF87", icon: "ti-test-pipe", alert: true, desc: "Very high lipid solubility. May cause toxicity." } : 
         { val: logp + " (Optimal)", color: "var(--accent)", icon: "ti-test-pipe", alert: false, desc: "Good lipophilicity (fat solubility) balance." };
         
       // 5. Lipinski Rule of Five
@@ -1914,15 +1916,15 @@
       const lipinski = lipinskiFails === 0 ? 
         { val: "Passes All Rules", color: "var(--accent)", icon: "ti-dna", alert: false, desc: "Predicts excellent oral drug-likeness." } : 
         lipinskiFails === 1 ?
-        { val: "1 Rule Violation", color: "#BA7517", icon: "ti-dna", alert: false, desc: "Predicts acceptable oral drug-likeness." } :
-        { val: lipinskiFails + " Violations", color: "var(--hot)", icon: "ti-dna", alert: true, desc: "Poor oral drug-likeness predicted." };
+        { val: "1 Rule Violation", color: "#2E9E6A", icon: "ti-dna", alert: false, desc: "Predicts acceptable oral drug-likeness." } :
+        { val: lipinskiFails + " Violations", color: "#5BA888", icon: "ti-dna", alert: true, desc: "Poor oral drug-likeness predicted." };
 
       // 4. Bioavailability
       const bio = lipinskiFails === 0 ? 
         { val: "High", color: "var(--accent)", icon: "ti-activity", alert: false, desc: "High fraction reaches the bloodstream." } : 
         lipinskiFails === 1 ?
-        { val: "Moderate", color: "#BA7517", icon: "ti-activity", alert: false, desc: "Moderate fraction reaches bloodstream." } :
-        { val: "Low", color: "var(--hot)", icon: "ti-activity", alert: true, desc: "Low effectiveness after administration." };
+        { val: "Moderate", color: "#2E9E6A", icon: "ti-activity", alert: false, desc: "Moderate fraction reaches bloodstream." } :
+        { val: "Low", color: "#5BA888", icon: "ti-activity", alert: true, desc: "Low effectiveness after administration." };
 
       // 6. BBB Permeability
       const bbb = tpsa < 90 && logp >= 1.5 && logp <= 5 ? 
@@ -1939,7 +1941,7 @@
       ];
       
       admetGrid.innerHTML = flags.map(f => `
-        <div style="background: var(--bg-primary); border: 1px solid ${f.alert ? 'rgba(216,90,48,0.3)' : 'var(--border-med)'}; border-left: 4px solid ${f.color}; border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; gap: 8px; transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 12px rgba(0,0,0,0.05)';" onmouseout="this.style.transform='none';this.style.boxShadow='none';">
+        <div style="background: var(--bg-primary); border: 1px solid ${f.alert ? 'rgba(29,158,117,0.25)' : 'var(--border-med)'}; border-left: 4px solid ${f.color}; border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; gap: 8px; transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 12px rgba(29,158,117,0.08)';" onmouseout="this.style.transform='none';this.style.boxShadow='none';">
           <div style="display: flex; align-items: center; gap: 8px;">
             <div style="width:30px; height:30px; border-radius:8px; background:${f.color}15; color:${f.color}; display:flex; align-items:center; justify-content:center; font-size:16px;">
               <i class="ti ${f.icon}"></i>
@@ -1972,7 +1974,7 @@
        
        dGrid.innerHTML = cards.map(c => `
          <div style="background: var(--bg-primary); border: 1px solid var(--border-med); border-radius: var(--radius-md); padding: 14px; display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.02);">
-            <div style="width:38px; height:38px; border-radius:10px; background:var(--purple-light); color:var(--purple); display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0;">
+            <div style="width:38px; height:38px; border-radius:10px; background:var(--accent-light); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0;">
               <i class="ti ${c.icon}"></i>
             </div>
             <div style="display: flex; flex-direction: column; gap: 2px;">

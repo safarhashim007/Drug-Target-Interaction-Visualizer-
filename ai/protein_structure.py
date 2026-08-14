@@ -19,6 +19,7 @@ logger = get_logger(__name__)
 
 # Target symbol to PDB ID mapping registry
 TARGET_PDB_MAP: Dict[str, Dict[str, Any]] = {
+    "TP53": {"pdb_id": "1TUP", "resolution": "2.2 Å", "chain": "A", "center": (15.2, 28.4, 30.6)},
     "EGFR": {"pdb_id": "1M17", "resolution": "2.6 Å", "chain": "A", "center": (24.5, 12.3, 45.1)},
     "HER2": {"pdb_id": "3RCD", "resolution": "2.25 Å", "chain": "A", "center": (18.2, -5.4, 32.1)},
     "VEGFR2": {
@@ -34,6 +35,16 @@ TARGET_PDB_MAP: Dict[str, Dict[str, Any]] = {
     "DRD2": {"pdb_id": "6CM4", "resolution": "2.8 Å", "chain": "A", "center": (9.5, -14.2, -8.7)},
     "CDK2": {"pdb_id": "1HCL", "resolution": "1.8 Å", "chain": "A", "center": (28.4, 18.6, 12.1)},
     "BTK": {"pdb_id": "5P9I", "resolution": "1.65 Å", "chain": "A", "center": (14.2, 3.8, 48.9)},
+    "MDM2": {"pdb_id": "1RV1", "resolution": "1.9 Å", "chain": "A", "center": (12.8, 14.2, 10.5)},
+    "ESR1": {"pdb_id": "1ERE", "resolution": "3.1 Å", "chain": "A", "center": (30.5, -1.2, 24.8)},
+    "KRAS": {"pdb_id": "6OIM", "resolution": "1.65 Å", "chain": "A", "center": (2.1, 19.3, 11.7)},
+    "BCL2": {"pdb_id": "4MAN", "resolution": "2.1 Å", "chain": "A", "center": (-8.4, 12.6, 5.2)},
+    "PARP1": {"pdb_id": "5DS3", "resolution": "2.35 Å", "chain": "A", "center": (18.6, -10.4, 28.1)},
+    "JAK2": {"pdb_id": "4IVA", "resolution": "2.0 Å", "chain": "A", "center": (14.5, 22.1, 8.9)},
+    "ALK": {"pdb_id": "2XP2", "resolution": "1.8 Å", "chain": "A", "center": (26.3, 9.4, 42.1)},
+    "MTOR": {"pdb_id": "4JT5", "resolution": "2.6 Å", "chain": "A", "center": (45.2, 18.3, 30.1)},
+    "AKT1": {"pdb_id": "3O96", "resolution": "1.9 Å", "chain": "A", "center": (10.2, 25.4, 16.7)},
+    "PIK3CA": {"pdb_id": "4JPS", "resolution": "2.2 Å", "chain": "A", "center": (22.4, 15.6, 38.2)},
 }
 
 
@@ -61,7 +72,7 @@ def download_structure(target_symbol_or_pdb: str) -> Tuple[str, Dict[str, Any]]:
 
     # Check built-in target map
     pdb_info = TARGET_PDB_MAP.get(key, {})
-    pdb_id = pdb_info.get("pdb_id", key if len(key) == 4 else "1M17")
+    pdb_id = pdb_info.get("pdb_id", key if len(key) == 4 and key[0].isdigit() else "1M17")
 
     url = f"https://files.rcsb.org/download/{pdb_id}.pdb"
     pdb_text = ""

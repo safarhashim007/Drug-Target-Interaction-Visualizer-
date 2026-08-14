@@ -150,6 +150,7 @@ class TestSchemas:
         )
         analysis = AnalysisResponse(
             name="Aspirin",
+            smiles="CC(=O)OC1=CC=CC=C1C(=O)O",
             mw=180.16,
             logp=1.31,
             hbd=1,

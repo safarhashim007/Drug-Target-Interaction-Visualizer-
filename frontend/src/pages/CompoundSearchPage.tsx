@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { Card } from '@/components/ui/Card';
 import { useAppStore } from '@/store/useAppStore';
-import { Search, Copy } from 'lucide-react';
+import { Search, Copy, CheckCircle2 } from 'lucide-react';
 import apiClient from '@/services/apiClient';
 import { AnalysisProgressPanel, AnalysisStage, AnalysisStatus } from '@/components/ui/AnalysisProgressPanel';
+import { MolViewer } from '@/components/ui/MolViewer';
 
 export const CompoundSearchPage: React.FC = () => {
   const { smilesInput, setSmilesInput } = useAppStore();
   const [query, setQuery] = useState(smilesInput);
   const [compoundData, setCompoundData] = useState<any>(null);
+  const [copied, setCopied] = useState(false);
 
   const [status, setStatus] = useState<AnalysisStatus>('idle');
   const [stages, setStages] = useState<AnalysisStage[]>([
@@ -27,13 +28,11 @@ export const CompoundSearchPage: React.FC = () => {
 
     setStatus('pressed');
     setTimeout(() => setStatus('running'), 150);
-
     setErrorMessage('');
     const startTime = performance.now();
     setStages((prev) => prev.map((s) => ({ ...s, completed: false, active: false })));
 
     try {
-      // Stage 1
       setStages((prev) => prev.map((s, idx) => ({ ...s, active: idx === 0 })));
       await new Promise((r) => setTimeout(r, 200));
 
@@ -41,13 +40,11 @@ export const CompoundSearchPage: React.FC = () => {
       let canonicalSmiles = query.trim();
 
       if (query.length > 5 && query.includes('=')) {
-        // Direct SMILES search
         setStages((prev) => prev.map((s, idx) => ({ ...s, active: idx === 1, completed: idx < 1 })));
         const res = await apiClient.post('/analyze', { smiles: canonicalSmiles });
         resData = res;
       } else {
-        // Name lookup via PubChem
-        const pubchemRes: any = await apiClient.get(`/compound?q=${encodeURIComponent(query.trim())}`);
+        const pubchemRes: any = await apiClient.get(`/compound?query=${encodeURIComponent(query.trim())}`);
         if (pubchemRes && pubchemRes.smiles) {
           canonicalSmiles = pubchemRes.smiles;
           setStages((prev) => prev.map((s, idx) => ({ ...s, active: idx === 2, completed: idx < 2 })));
@@ -58,9 +55,13 @@ export const CompoundSearchPage: React.FC = () => {
         }
       }
 
-      // Final Stage
       setStages((prev) => prev.map((s, idx) => ({ ...s, active: idx === 3, completed: idx < 3 })));
       await new Promise((r) => setTimeout(r, 200));
+
+      const hasCoreData = resData && resData.smiles && resData.descriptors && resData.descriptors.mw;
+      if (!hasCoreData) {
+        throw new Error('Analysis completed but essential scientific descriptors are missing.');
+      }
 
       setCompoundData(resData);
       setSmilesInput(canonicalSmiles);
@@ -76,16 +77,29 @@ export const CompoundSearchPage: React.FC = () => {
     }
   };
 
+  const handleCopy = () => {
+    if (compoundData?.smiles) {
+      navigator.clipboard.writeText(compoundData.smiles);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    }
+  };
+
+  const desc = compoundData?.descriptors || {};
+  const pub = compoundData?.pubchem || {};
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      {/* Page Header */}
       <div>
-        <h2 className="text-base font-bold text-gray-900 tracking-tight">Compound Resolution & Search</h2>
-        <p className="text-[11px] text-gray-500 mt-0.5">
-          Resolve small-molecule identifiers, 2D structures, and RDKit descriptors by SMILES or IUPAC name.
+        <h2 className="text-lg font-semibold text-gray-900">Compound Search</h2>
+        <p className="text-sm text-gray-500 mt-0.5">
+          Resolve small-molecule identifiers by SMILES or IUPAC name.
         </p>
       </div>
 
-      <Card>
+      {/* Search Form */}
+      <div className="bg-white rounded-xl border border-gray-200/70 p-5">
         <form onSubmit={handleSearch} className="space-y-4">
           <div className="flex gap-3">
             <div className="relative flex-1">
@@ -94,16 +108,16 @@ export const CompoundSearchPage: React.FC = () => {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Enter SMILES (e.g. CC(=O)OC1=CC=CC=C1C(=O)O) or Name (Aspirin)..."
-                className="w-full bg-[#f3f4f6] border border-gray-200 rounded-lg pl-10 pr-3.5 py-2 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/30 font-mono"
+                placeholder="Enter SMILES or compound name (e.g. Aspirin, Ibuprofen)..."
+                className="w-full bg-[#f8f9fa] border border-gray-200 rounded-lg pl-10 pr-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-emerald-500 font-mono"
               />
             </div>
             <button
               type="submit"
               disabled={status === 'running' || !query.trim()}
-              className="px-4 py-2 bg-[#047857] hover:bg-[#046c4e] disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-xs transition-all active:scale-[0.98]"
+              className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors"
             >
-              {status === 'running' ? 'Resolving…' : 'Resolve Compound'}
+              {status === 'running' ? 'Resolving…' : 'Search'}
             </button>
           </div>
 
@@ -116,67 +130,90 @@ export const CompoundSearchPage: React.FC = () => {
             onRetry={() => handleSearch({ preventDefault: () => {} } as any)}
           />
         </form>
-      </Card>
+      </div>
 
+      {/* Results */}
       {compoundData && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card title="Chemical Identifiers" subtitle="Resolved canonical SMILES and PubChem record">
-            <div className="space-y-3 font-mono text-xs">
-              <div>
-                <p className="text-gray-500 text-[10px] uppercase font-semibold">SMILES String</p>
-                <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg break-all text-[#059669] font-semibold mt-1 flex justify-between items-center">
-                  <span>{compoundData.smiles}</span>
-                  <button
-                    onClick={() => navigator.clipboard.writeText(compoundData.smiles)}
-                    className="p-1 hover:bg-gray-200 rounded text-gray-500 hover:text-gray-800"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-              {compoundData.pubchem && (
-                <div className="grid grid-cols-2 gap-3 pt-2">
-                  <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
-                    <p className="text-gray-500 text-[10px] uppercase font-semibold">PubChem CID</p>
-                    <p className="text-gray-900 font-bold text-sm mt-0.5">{compoundData.pubchem.cid}</p>
-                  </div>
-                  <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
-                    <p className="text-gray-500 text-[10px] uppercase font-semibold">Formula</p>
-                    <p className="text-gray-900 font-bold text-sm mt-0.5">{compoundData.pubchem.formula}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </Card>
+        <div className="space-y-6">
+          {/* Compound Identity */}
+          <section>
+            <h3 className="text-sm font-semibold text-gray-900 mb-4">
+              {compoundData.name || 'Compound'} — Resolved
+            </h3>
 
-          <Card title="Physicochemical Descriptors" subtitle="Calculated via RDKit engine">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 font-mono text-xs">
-              <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
-                <p className="text-gray-500 text-[10px] uppercase font-semibold">MW (Da)</p>
-                <p className="text-gray-900 font-bold text-base mt-1">{compoundData.descriptors?.mw || '-'}</p>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Properties */}
+              <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200/70 overflow-hidden">
+                <div className="grid grid-cols-2 divide-x divide-y divide-gray-100">
+                  {[
+                    { label: 'Formula', value: pub.formula || desc.formula || '—' },
+                    { label: 'PubChem CID', value: pub.cid || '—' },
+                    { label: 'Molecular Weight', value: desc.mw ? `${desc.mw} Da` : '—' },
+                    { label: 'LogP', value: desc.logp ?? '—' },
+                    { label: 'TPSA', value: desc.tpsa ? `${desc.tpsa} Å²` : '—' },
+                    { label: 'H-Bond Donors', value: desc.hbd ?? '—' },
+                    { label: 'H-Bond Acceptors', value: desc.hba ?? '—' },
+                    { label: 'Rotatable Bonds', value: desc.rot_bonds ?? '—' },
+                  ].map(({ label, value }) => (
+                    <div key={label} className="px-4 py-3">
+                      <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{label}</p>
+                      <p className="text-sm font-semibold text-gray-900 mt-0.5 font-mono">{String(value)}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* SMILES */}
+                <div className="px-4 py-3 border-t border-gray-100">
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">SMILES</p>
+                    <button
+                      onClick={handleCopy}
+                      className="flex items-center gap-1 text-[11px] text-gray-400 hover:text-gray-700 transition-colors"
+                    >
+                      {copied ? (
+                        <><CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Copied</>
+                      ) : (
+                        <><Copy className="w-3.5 h-3.5" /> Copy</>
+                      )}
+                    </button>
+                  </div>
+                  <p className="text-xs font-mono text-emerald-700 break-all leading-relaxed">
+                    {compoundData.smiles}
+                  </p>
+                </div>
               </div>
-              <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
-                <p className="text-gray-500 text-[10px] uppercase font-semibold">LogP</p>
-                <p className="text-gray-900 font-bold text-base mt-1">{compoundData.descriptors?.logp || '-'}</p>
-              </div>
-              <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
-                <p className="text-gray-500 text-[10px] uppercase font-semibold">TPSA (Å²)</p>
-                <p className="text-gray-900 font-bold text-base mt-1">{compoundData.descriptors?.tpsa || '-'}</p>
-              </div>
-              <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
-                <p className="text-gray-500 text-[10px] uppercase font-semibold">H-Donors</p>
-                <p className="text-gray-900 font-bold text-base mt-1">{compoundData.descriptors?.hbd ?? '-'}</p>
-              </div>
-              <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
-                <p className="text-gray-500 text-[10px] uppercase font-semibold">H-Acceptors</p>
-                <p className="text-gray-900 font-bold text-base mt-1">{compoundData.descriptors?.hba ?? '-'}</p>
-              </div>
-              <div className="p-3 bg-[#f3f4f6] border border-gray-200 rounded-lg">
-                <p className="text-gray-500 text-[10px] uppercase font-semibold">Rot. Bonds</p>
-                <p className="text-gray-900 font-bold text-base mt-1">{compoundData.descriptors?.rot_bonds ?? '-'}</p>
+
+              {/* 2D Structure */}
+              <div className="bg-white rounded-xl border border-gray-200/70 flex flex-col">
+                <div className="px-4 pt-4 pb-2">
+                  <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">2D Structure</p>
+                </div>
+                <div className="flex-1 flex items-center justify-center p-3 min-h-[200px]">
+                  {compoundData.svg2d ? (
+                    <div
+                      className="w-full h-full max-h-[200px] flex items-center justify-center"
+                      dangerouslySetInnerHTML={{ __html: compoundData.svg2d }}
+                    />
+                  ) : (
+                    <p className="text-xs text-gray-400 italic">Not available</p>
+                  )}
+                </div>
               </div>
             </div>
-          </Card>
+          </section>
+
+          {/* 3D Conformer */}
+          {(compoundData.mblock || compoundData.sdf) && (
+            <section>
+              <h3 className="text-sm font-semibold text-gray-900 mb-3">3D Conformer</h3>
+              <div className="bg-white rounded-xl border border-gray-200/70 overflow-hidden">
+                <MolViewer
+                  sdfData={compoundData.mblock || compoundData.sdf}
+                  height="240px"
+                />
+              </div>
+            </section>
+          )}
         </div>
       )}
     </div>

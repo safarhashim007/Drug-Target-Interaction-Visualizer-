@@ -146,5 +146,12 @@ def get_graph_stats(backend: Optional[GraphBackend] = None) -> Dict[str, Any]:
     with GRAPH_QUERY_LATENCY.time():
         stats = graph_statistics(backend)
 
+    stats["total_nodes"] = stats.get("nodes", 0)
+    stats["total_edges"] = stats.get("edges", 0)
+    stats["node_type_counts"] = stats.get("node_breakdown", {})
+    stats["graph_engine"] = "InMemoryBackend"
+    stats["graph_version"] = "v2.4.0"
+    stats["version"] = "v2.4.0"
+
     global_cache.set(cache_key, stats, ttl=300)
     return stats

@@ -25,11 +25,13 @@ logger = get_logger(__name__)
 class SolubilityPrediction(TypedDict):
     logs: float
     confidence: float
+    classification: str
 
 
 class BBBPrediction(TypedDict):
     prediction: str
     confidence: float
+    classification: str
 
 
 class HIAPrediction(TypedDict):
@@ -40,6 +42,7 @@ class HIAPrediction(TypedDict):
 class AmesPrediction(TypedDict):
     prediction: str
     confidence: float
+    classification: str
 
 
 class HergPrediction(TypedDict):
@@ -61,6 +64,18 @@ class ADMETPredictions(TypedDict):
     bioavailability: BioavailabilityPrediction
 
 
+def classify_solubility(logs: float) -> str:
+    """Classify solubility value (LogS) qualitatively."""
+    if logs >= -1.0:
+        return "Highly soluble"
+    elif logs >= -3.0:
+        return "Soluble"
+    elif logs >= -5.0:
+        return "Moderately soluble"
+    else:
+        return "Poorly soluble"
+
+
 def predict_solubility(mol: Any, feature_vector: np.ndarray) -> SolubilityPrediction:
     """Predict aqueous solubility (LogS). Uses trained model or ESOL calculation fallback."""
     t0 = time.time()
@@ -71,7 +86,8 @@ def predict_solubility(mol: Any, feature_vector: np.ndarray) -> SolubilityPredic
             pred = float(model.predict(feats)[0])
             conf = 0.92
             PREDICTION_LATENCY.labels(property="solubility").observe(time.time() - t0)
-            return {"logs": round(pred, 2), "confidence": conf}
+            logs_val = round(pred, 2)
+            return {"logs": logs_val, "confidence": conf, "classification": classify_solubility(logs_val)}
         except Exception as e:
             logger.warning(f"Solubility model inference failed, falling back to ESOL: {e}")
 
@@ -85,7 +101,8 @@ def predict_solubility(mol: Any, feature_vector: np.ndarray) -> SolubilityPredic
 
     logs = 0.16 - (0.63 * logp) - (0.0062 * mw) + (0.066 * rot) - (0.74 * aromatic_prop)
     PREDICTION_LATENCY.labels(property="solubility").observe(time.time() - t0)
-    return {"logs": round(logs, 2), "confidence": 0.94}
+    logs_val = round(logs, 2)
+    return {"logs": logs_val, "confidence": 0.94, "classification": classify_solubility(logs_val)}
 
 
 def predict_bbb(mol: Any, feature_vector: np.ndarray) -> BBBPrediction:
@@ -104,11 +121,15 @@ def predict_bbb(mol: Any, feature_vector: np.ndarray) -> BBBPrediction:
                 pred_label = "BBB+" if str(pred_val) in ("1", "BBB+", "True") else "BBB-"
                 conf = 0.88
             PREDICTION_LATENCY.labels(property="bbb").observe(time.time() - t0)
-            return {"prediction": pred_label, "confidence": conf}
+            return {
+                "prediction": pred_label,
+                "confidence": conf,
+                "classification": "Penetrant" if pred_label == "BBB+" else "Non-penetrant"
+            }
         except Exception as e:
             logger.warning(f"BBB model inference failed: {e}")
 
-    # Heuristic fallback: MW <= 400, LogP in [1.0, 3.5], TPSA <= 90, HBD <= 3
+    # Heuristic fallback: Heuristics: MW <= 400, LogP in [1.0, 3.5], TPSA <= 90, HBD <= 3
     mw = float(Descriptors.MolWt(mol))  # type: ignore
     logp = float(Descriptors.MolLogP(mol))  # type: ignore
     tpsa = float(Descriptors.TPSA(mol))  # type: ignore
@@ -127,7 +148,11 @@ def predict_bbb(mol: Any, feature_vector: np.ndarray) -> BBBPrediction:
     pred_label = "BBB+" if score >= 3 else "BBB-"
     conf = 0.91 if score in (0, 4) else 0.85
     PREDICTION_LATENCY.labels(property="bbb").observe(time.time() - t0)
-    return {"prediction": pred_label, "confidence": conf}
+    return {
+        "prediction": pred_label,
+        "confidence": conf,
+        "classification": "Penetrant" if pred_label == "BBB+" else "Non-penetrant"
+    }
 
 
 def predict_hia(mol: Any, feature_vector: np.ndarray) -> HIAPrediction:
@@ -176,7 +201,11 @@ def predict_ames(mol: Any, feature_vector: np.ndarray) -> AmesPrediction:
                 pred_label = "Toxic" if str(pred_val) in ("1", "Toxic", "True") else "Non-toxic"
                 conf = 0.90
             PREDICTION_LATENCY.labels(property="ames").observe(time.time() - t0)
-            return {"prediction": pred_label, "confidence": conf}
+            return {
+                "prediction": pred_label,
+                "confidence": conf,
+                "classification": "Mutagenic" if pred_label == "Toxic" else "Non-mutagenic"
+            }
         except Exception as e:
             logger.warning(f"Ames model inference failed: {e}")
 
@@ -192,7 +221,11 @@ def predict_ames(mol: Any, feature_vector: np.ndarray) -> AmesPrediction:
     pred_label = "Toxic" if is_toxic else "Non-toxic"
     conf = 0.93 if not is_toxic else 0.87
     PREDICTION_LATENCY.labels(property="ames").observe(time.time() - t0)
-    return {"prediction": pred_label, "confidence": conf}
+    return {
+        "prediction": pred_label,
+        "confidence": conf,
+        "classification": "Mutagenic" if pred_label == "Toxic" else "Non-mutagenic"
+    }
 
 
 def predict_herg(mol: Any, feature_vector: np.ndarray) -> HergPrediction:

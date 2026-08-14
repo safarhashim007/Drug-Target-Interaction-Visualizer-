@@ -132,10 +132,16 @@ export interface DockingResponse {
 }
 
 export interface KnowledgeGraphStats {
-  total_nodes: number;
-  total_edges: number;
-  node_type_counts: Record<string, number>;
-  graph_version: string;
+  total_nodes?: number;
+  nodes?: number;
+  total_edges?: number;
+  edges?: number;
+  node_type_counts?: Record<string, number>;
+  node_breakdown?: Record<string, number>;
+  graph_version?: string;
+  version?: string;
+  graph_engine?: string;
+  engine?: string;
 }
 
 export interface RepurposingResponse {
@@ -217,3 +223,47 @@ export interface BioisostereResponse {
   }>;
   summary: string;
 }
+
+export interface ResearchReportAdmetInsight {
+  label: string;
+  status: 'good' | 'warning' | 'alert';
+  text: string;
+}
+
+export interface ResearchReportData {
+  compoundOverview: {
+    compound: string;
+    target: string;
+    smiles: string;
+    formula?: string;
+    cid?: string;
+  };
+  molecularProfile: {
+    mw: string | number;
+    logp: string | number;
+    tpsa: string | number;
+    hbd: string | number;
+    hba: string | number;
+    rotBonds: string | number;
+    lipinskiPass: boolean;
+    violations: number;
+  };
+  interactionAnalysis: {
+    pkd?: number | string;
+    affinityScore?: string;
+    classification?: string;
+    bindingProbability?: number;
+    aiSummary: string;
+  };
+  admetInsights: ResearchReportAdmetInsight[];
+  recommendation: string;
+  summary: string;
+  generatedAt: string;
+}
+
+export interface ReportState {
+  status: 'idle' | 'generating' | 'completed' | 'error';
+  data: ResearchReportData | null;
+  error?: string | null;
+}
+

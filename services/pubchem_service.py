@@ -106,7 +106,7 @@ def lookup_compound(query: str) -> Dict[str, Any]:
         namespaces = ["name", "smiles"]
 
     properties = (
-        "Title,CanonicalSMILES,IsomericSMILES,MolecularWeight,"
+        "Title,CanonicalSMILES,IsomericSMILES,MolecularFormula,MolecularWeight,"
         "XLogP,TPSA,HBondDonorCount,HBondAcceptorCount,RotatableBondCount"
     )
 
@@ -164,6 +164,7 @@ def lookup_compound(query: str) -> Dict[str, Any]:
         "name": props.get("Title", cleaned_query),
         "smiles": smiles,
         "cid": cid,
+        "formula": props.get("MolecularFormula"),
         "mw": props.get("MolecularWeight"),
         "logp": props.get("XLogP"),
         "tpsa": props.get("TPSA"),

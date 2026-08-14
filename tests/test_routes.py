@@ -95,10 +95,13 @@ class TestCompoundRoute:
         data = resp.get_json()
         assert "too long" in data["error"]
 
-    def test_v1_compound_route_works(self, client: Any) -> None:
-        """The /api/v1/ versioned route should also work."""
-        resp = client.get("/api/v1/compound")
-        assert resp.status_code == 400  # No query, but route exists
+    def test_compound_route_with_q_param(self, client: Any) -> None:
+        """The route should work when querying with 'q' instead of 'query'."""
+        resp = client.get("/api/v1/compound?q=aspirin")
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert data["name"] == "Aspirin"
+        assert data["smiles"] == "CC(=O)OC1=CC=CC=C1C(=O)O"
 
 
 class TestAnalyzeRoute:
@@ -210,6 +213,41 @@ class TestAnalyzeRoute:
             content_type="application/json",
         )
         assert resp.status_code == 200
+
+    def test_name_based_compound_resolution(self, client: Any) -> None:
+        """Analyzing a compound name (e.g. aspirin) should resolve and return full descriptors."""
+        resp = client.post(
+            "/api/analyze",
+            data=json.dumps({"smiles": "aspirin"}),
+            content_type="application/json",
+        )
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert data["name"] == "Aspirin"
+        assert data["smiles"] == "CC(=O)OC1=CC=CC=C1C(=O)O"
+        assert "descriptors" in data
+
+    def test_smiles_based_compound_resolution(self, client: Any) -> None:
+        """Analyzing a valid SMILES string should return descriptors directly."""
+        resp = client.post(
+            "/api/analyze",
+            data=json.dumps({"smiles": "CC(=O)OC1=CC=CC=C1C(=O)O"}),
+            content_type="application/json",
+        )
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert data["smiles"] == "CC(=O)OC1=CC=CC=C1C(=O)O"
+
+    def test_invalid_compound_input(self, client: Any) -> None:
+        """Analyzing an invalid compound input should return readable 400 error."""
+        resp = client.post(
+            "/api/analyze",
+            data=json.dumps({"smiles": "asdfgh123"}),
+            content_type="application/json",
+        )
+        assert resp.status_code == 400
+        data = resp.get_json()
+        assert "Could not resolve compound input" in data["error"]
 
 
 class TestSdfRoute:

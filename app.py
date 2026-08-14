@@ -2,7 +2,6 @@
 Drug-Target Interaction Visualizer — Application Entry Point
 
 Version 2.4.0
-
 Flask application factory with security headers, CORS, rate limiting,
 OpenAPI documentation (Swagger UI at /docs, spec at /openapi.json),
 Prometheus metrics (GET /metrics), OpenTelemetry tracing, structured logging,

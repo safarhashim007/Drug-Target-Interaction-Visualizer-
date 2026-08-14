@@ -17,6 +17,7 @@ from rdkit.Chem.rdMolDescriptors import (  # type: ignore
     CalcFractionCSP3,
     CalcNumAromaticRings,
     CalcNumRings,
+    CalcMolFormula,
 )
 
 from utils.exceptions import InvalidSmilesError, RDKitCalculationError
@@ -40,6 +41,7 @@ class MolecularDescriptorsDict(TypedDict):
     aromatic_rings: int
     fsp3: float
     complexity: float
+    formula: str
 
 
 def parse_smiles(smiles: str) -> Any:
@@ -72,7 +74,7 @@ def calculate_descriptors(mol: Any) -> MolecularDescriptorsDict:
     Compute all molecular descriptors from an RDKit Mol object.
 
     Calculates: MW, LogP, HBD, HBA, TPSA, Rotatable Bonds, QED,
-    Ring Count, Aromatic Rings, Fraction sp3 Carbons, Bertz Complexity.
+    Ring Count, Aromatic Rings, Fraction sp3 Carbons, Bertz Complexity, Formula.
 
     Args:
         mol: RDKit Mol object.
@@ -96,6 +98,7 @@ def calculate_descriptors(mol: Any) -> MolecularDescriptorsDict:
             "aromatic_rings": int(CalcNumAromaticRings(mol)),
             "fsp3": round(float(CalcFractionCSP3(mol)), 3),
             "complexity": round(float(BertzCT(mol)), 1),
+            "formula": str(CalcMolFormula(mol)),
         }
         log_structured(
             logger,

@@ -65,21 +65,21 @@ const navGroups: NavGroup[] = [
 
 export const Sidebar: React.FC = () => {
   return (
-    <aside className="w-52 bg-white border-r border-gray-200 flex flex-col h-screen sticky top-0 select-none shadow-xs">
+    <aside className="w-[200px] bg-white border-r border-gray-200/80 flex flex-col h-screen sticky top-0 select-none">
       {/* Brand Header */}
-      <div className="px-4 py-3 flex items-center gap-2.5 border-b border-gray-200">
-        <FlaskConical className="w-4.5 h-4.5 text-emerald-700 stroke-[1.75]" />
-        <span className="text-sm font-bold text-gray-900 tracking-tight">DTIV</span>
+      <div className="px-4 py-3.5 flex items-center gap-2 border-b border-gray-100">
+        <FlaskConical className="w-4 h-4 text-emerald-700 stroke-2 shrink-0" />
+        <span className="text-sm font-semibold text-gray-900 tracking-tight">DTIV</span>
       </div>
 
       {/* Navigation Sections */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4 scrollbar-thin">
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {navGroups.map((group) => (
-          <div key={group.title} className="space-y-0.5">
-            <h2 className="px-2.5 pb-1 text-[10px] font-semibold text-gray-400 uppercase tracking-widest">
+          <div key={group.title}>
+            <p className="px-2 pb-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-widest">
               {group.title}
-            </h2>
-            <div className="space-y-px">
+            </p>
+            <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -88,14 +88,14 @@ export const Sidebar: React.FC = () => {
                     to={item.path}
                     end={item.path === '/'}
                     className={({ isActive }) =>
-                      `flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[12px] font-medium transition-colors duration-100 ${
+                      `flex items-center gap-2.5 px-2 py-1.5 rounded-md text-[12.5px] transition-colors duration-100 ${
                         isActive
-                          ? 'bg-emerald-50 text-emerald-700 border-l-2 border-emerald-600 font-semibold -ml-px'
-                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                          ? 'bg-emerald-50 text-emerald-800 font-medium'
+                          : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50 font-normal'
                       }`
                     }
                   >
-                    <Icon className="w-3.5 h-3.5 stroke-[1.75]" />
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
                     <span>{item.name}</span>
                   </NavLink>
                 );

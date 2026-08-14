@@ -1,52 +1,86 @@
 @import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 :root {
-  --surface-base: #f4f5f7;
+  --surface-base: #f8f9fa;
   --surface-primary: #ffffff;
   --surface-card: #ffffff;
-  --surface-input: #f3f4f6;
-  --surface-input-border: #e5e7eb;
-  --border-subtle: #e5e7eb;
+  --surface-input: #f4fbf8;
+  --surface-input-border: #c8e8d8;
+  --border-subtle: #eef0f2;
   --border-default: #d1d5db;
-  --accent-primary: #047857;
-  --accent-primary-hover: #046c4e;
-  --accent-emerald: #059669;
+  --accent-primary: #1D9E75;
+  --accent-primary-hover: #0F6E56;
+  --accent-emerald: #2E9E6A;
   --text-primary: #111827;
-  --text-secondary: #4b5563;
+  --text-secondary: #374151;
   --text-muted: #6b7280;
   --text-faint: #9ca3af;
 }
 
 body {
-  background-color: var(--surface-base);
+  background-color: #f8f9fa;
   color: var(--text-primary);
   font-family:
+    'Inter',
     -apple-system,
     BlinkMacSystemFont,
-    "SF Pro Display",
+    "SF Pro Text",
     "Segoe UI",
     system-ui,
     sans-serif;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Section titles */
+.sci-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.015em;
+}
+
+/* Field label style */
+.sci-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: #6b7280;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Property row */
+.prop-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 12px;
+}
+.prop-row:last-child {
+  border-bottom: none;
 }
 
 /* Custom light scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f4f5f7;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d1d5db;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #9ca3af;
 }

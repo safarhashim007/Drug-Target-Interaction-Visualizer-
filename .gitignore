@@ -1,23 +1,43 @@
-# Environments
+# Environments & Secrets
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+*.cert
+
+# Virtual Environments
 venv/
 env/
-.env
+.venv/
+ENV/
 
-# Byte-compiled / optimized / DLL files
+# Python Bytecode & Build
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
+build/
+dist/
+eggs/
+.eggs/
 
-# Mac OS X
+# Frontend Build & Dependencies
+node_modules/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+
+# OS Specific
 .DS_Store
+Thumbs.db
 
-# Streamlit
-.streamlit/
-
-# IDEs
+# IDEs & Editors
 .vscode/
 .idea/
-flask_log.txt
+*.swp
+*.swo
 
 # Tool Caches & Coverage
 .coverage
@@ -25,3 +45,11 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+
+# Logs
+*.log
+flask_log.txt
+
+# Streamlit
+.streamlit/
+
