@@ -1,5 +1,23 @@
 import apiClient from '@/services/apiClient';
 
+export interface PasskeySlot {
+  slot: number;
+  occupied: boolean;
+  person_name: string;
+  user_name?: string;
+  credential_id?: string;
+  created_at?: string;
+  last_used_at?: string | null;
+}
+
+export interface PasskeySlotsResponse {
+  slots: PasskeySlot[];
+  total_enrolled: number;
+  max_capacity: number;
+  step_up_required: boolean;
+  step_up_authorized: boolean;
+}
+
 const base64UrlToBuffer = (value: string): ArrayBuffer => {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
   const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
@@ -70,16 +88,59 @@ export const isPlatformPasskeyAvailable = async (): Promise<boolean> => {
   return window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
 };
 
-export const enrollPlatformPasskey = async (): Promise<void> => {
+export const fetchPasskeySlots = async (): Promise<PasskeySlotsResponse> => {
+  return apiClient.get('/auth/passkeys/slots');
+};
+
+/**
+ * Perform step-up biometric verification of an existing authorized researcher
+ * to approve registering an additional person's fingerprint.
+ */
+export const authorizePasskeyEnrollment = async (): Promise<{ authorized: boolean; authorized_by: string }> => {
+  const options = await apiClient.post('/auth/passkeys/authentication/options');
+  const credential = (await navigator.credentials.get({
+    publicKey: authenticationOptions(options),
+  })) as PublicKeyCredential | null;
+  if (!credential) throw new Error('Biometric authorization was cancelled or failed.');
+  return apiClient.post('/auth/passkeys/authorize-enrollment', serialiseCredential(credential));
+};
+
+/**
+ * Enroll a new researcher's fingerprint into a specific slot.
+ */
+export const enrollPlatformPasskey = async (
+  personName: string,
+  slotNumber?: number
+): Promise<{ enrolled: boolean; slot: number; person_name: string; total_enrolled: number }> => {
   const options = await apiClient.post('/auth/passkeys/registration/options');
   const credential = (await navigator.credentials.create({
     publicKey: registrationOptions(options),
   })) as PublicKeyCredential | null;
-  if (!credential) throw new Error('No passkey was created.');
-  await apiClient.post('/auth/passkeys/registration/verify', serialiseCredential(credential));
+  if (!credential) throw new Error('No fingerprint passkey was created.');
+
+  return apiClient.post('/auth/passkeys/registration/verify', {
+    credential: serialiseCredential(credential),
+    person_name: personName,
+    slot_number: slotNumber,
+  });
 };
 
-export const authenticateWithPlatformPasskey = async (): Promise<{ authenticated: boolean; user: string }> => {
+/**
+ * Remove an enrolled fingerprint slot.
+ */
+export const deletePasskeySlot = async (credentialId: string): Promise<void> => {
+  await apiClient.post('/auth/passkeys/delete', { credential_id: credentialId });
+};
+
+/**
+ * Sign in using any of the 3 enrolled fingerprints.
+ */
+export const authenticateWithPlatformPasskey = async (): Promise<{
+  authenticated: boolean;
+  user: string;
+  person_name?: string;
+  slot_number?: number;
+}> => {
   const options = await apiClient.post('/auth/passkeys/authentication/options');
   const credential = (await navigator.credentials.get({
     publicKey: authenticationOptions(options),
@@ -94,6 +155,10 @@ export const describePasskeyError = (error: unknown, fallback: string): string =
   }
   if (error instanceof DOMException && error.name === 'NotSupportedError') {
     return 'This browser or device does not support a platform passkey. Please sign in with your password.';
+  }
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const apiError = (error as any).response?.data?.error;
+    if (apiError) return apiError;
   }
   return error instanceof Error ? error.message : fallback;
 };

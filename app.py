@@ -147,11 +147,15 @@ def create_app(config_class: Optional[Type[BaseConfig]] = None) -> Flask:
 
     @application.after_request
     def after_request_hook(response: Response) -> Response:
-        # Add Security Headers
+        # Add Anti-Theft & Strict Security Headers
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "SAMEORIGIN"
+        response.headers["X-Frame-Options"] = "DENY"
         response.headers["X-XSS-Protection"] = "1; mode=block"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        response.headers["X-Molevia-Copyright"] = (
+            "Proprietary Intellectual Property - Molevia AI. Unauthorized reproduction or scraping is prohibited."
+        )
 
         # Log structured request metadata and record Prometheus metrics for API calls
         if request.path.startswith("/api"):
