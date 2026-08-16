@@ -18,6 +18,7 @@ from flask_limiter import Limiter  # type: ignore
 from flask_limiter.util import get_remote_address  # type: ignore
 
 from config import BaseConfig, get_config
+from services.passkey_service import PasskeyService
 from utils.exceptions import AppBaseError
 from utils.logger import get_logger, log_structured
 from utils.metrics import HTTP_REQUEST_COUNT, HTTP_REQUEST_LATENCY, init_metrics
@@ -50,6 +51,18 @@ def create_app(config_class: Optional[Type[BaseConfig]] = None) -> Flask:
 
     application.config.from_object(config_class)
     application.config["MAX_CONTENT_LENGTH"] = config_class.MAX_PAYLOAD_SIZE
+    application.config.update(
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=not config_class.DEBUG,
+    )
+
+    application.extensions["passkey_service"] = PasskeyService(
+        database_path=config_class.PASSKEY_DATABASE_PATH,
+        rp_id=config_class.WEBAUTHN_RP_ID,
+        rp_name=config_class.WEBAUTHN_RP_NAME,
+        origins=config_class.WEBAUTHN_ORIGINS.split(","),
+    )
 
     # ── Security & CORS ──────────────────────────────────────────────────
     CORS(

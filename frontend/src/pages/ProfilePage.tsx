@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '@/store/useAppStore';
 import {
@@ -21,11 +21,15 @@ import {
   Calendar,
   Save,
   RotateCcw,
+  LogOut,
+  Fingerprint,
 } from 'lucide-react';
+import apiClient from '@/services/apiClient';
+import { describePasskeyError, enrollPlatformPasskey, isPlatformPasskeyAvailable } from '@/services/passkeys';
 
 export const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
-  const { stats, activityHistory, resetAllUserData } = useAppStore();
+  const { stats, activityHistory, resetAllUserData, logout } = useAppStore();
 
   const [name, setName] = useState('Safar Hashim');
   const [title, setTitle] = useState('Lead Computational Chemist & AI Pharmacologist');
@@ -34,6 +38,18 @@ export const ProfilePage: React.FC = () => {
   const [preferredEngine, setPreferredEngine] = useState('AutoDock Vina & PyTorch DTI');
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
+  const [passkeyAvailable, setPasskeyAvailable] = useState(false);
+  const [passkeyEnrolled, setPasskeyEnrolled] = useState(false);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
+  const [passkeyMessage, setPasskeyMessage] = useState('');
+
+  useEffect(() => {
+    isPlatformPasskeyAvailable().then(setPasskeyAvailable).catch(() => setPasskeyAvailable(false));
+    apiClient
+      .get('/auth/passkeys/status')
+      .then((response) => setPasskeyEnrolled(Boolean(response.data.enrolled)))
+      .catch(() => setPasskeyMessage('Sign in with your password to manage passkeys.'));
+  }, []);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,6 +62,20 @@ export const ProfilePage: React.FC = () => {
       resetAllUserData();
       setResetSuccess(true);
       setTimeout(() => setResetSuccess(false), 3000);
+    }
+  };
+
+  const handlePasskeyEnrollment = async () => {
+    setPasskeyMessage('');
+    setPasskeyLoading(true);
+    try {
+      await enrollPlatformPasskey();
+      setPasskeyEnrolled(true);
+      setPasskeyMessage('Touch ID sign-in is enabled on this device.');
+    } catch (error) {
+      setPasskeyMessage(describePasskeyError(error, 'Could not enable Touch ID. Please try again.'));
+    } finally {
+      setPasskeyLoading(false);
     }
   };
 
@@ -101,6 +131,22 @@ export const ProfilePage: React.FC = () => {
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reset Stats
+            </button>
+            <button
+              onClick={async () => {
+                try {
+                  await apiClient.post('/auth/logout');
+                } catch {
+                  // Local logout still protects the client if the API is unavailable.
+                }
+                logout();
+                navigate('/login');
+              }}
+              title="Sign out of research session"
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:text-red-700 bg-white/80 hover:bg-red-50/80 border border-gray-200/80 shadow-2xs transition-all flex items-center gap-1.5"
+            >
+              <LogOut className="w-3.5 h-3.5 text-red-500" />
+              Sign Out
             </button>
             <button
               onClick={() => navigate('/')}
@@ -349,6 +395,36 @@ export const ProfilePage: React.FC = () => {
                 <CheckCircle2 className="w-3.5 h-3.5" /> Client-Side Session Verified
               </span>
             </div>
+          </div>
+
+          <div className="glass-panel p-6 space-y-3">
+            <div className="flex items-center gap-2 pb-2 border-b border-gray-100">
+              <Fingerprint className="w-4 h-4 text-emerald-600" />
+              <h2 className="text-sm font-bold text-gray-900">Touch ID Sign-In</h2>
+            </div>
+            <p className="text-xs text-gray-500 leading-relaxed">
+              Enable a device passkey to sign in with Touch ID. Your fingerprint stays on your device; Molevia stores only the public passkey credential.
+            </p>
+            {passkeyMessage && (
+              <p className={`text-[11px] font-semibold ${passkeyEnrolled ? 'text-emerald-700' : 'text-amber-700'}`}>
+                {passkeyMessage}
+              </p>
+            )}
+            {passkeyEnrolled ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Enabled on this account
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={handlePasskeyEnrollment}
+                disabled={!passkeyAvailable || passkeyLoading}
+                className="w-full px-3 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 transition-all flex items-center justify-center gap-1.5"
+              >
+                <Fingerprint className="w-3.5 h-3.5" />
+                {passkeyLoading ? 'Waiting for Touch ID…' : passkeyAvailable ? 'Enable Touch ID' : 'Touch ID unavailable'}
+              </button>
+            )}
           </div>
         </div>
       </div>

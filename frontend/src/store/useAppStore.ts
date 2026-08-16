@@ -38,6 +38,10 @@ interface AppState {
   recentSearches: string[];
   report: ReportState;
   selectedReportType: ReportType;
+  // Authentication State
+  isAuthenticated: boolean;
+  setAuthenticated: (authenticated: boolean) => void;
+  logout: () => void;
 
   // Real Dynamic User Stats & History
   stats: UserStats;
@@ -73,6 +77,7 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       theme: 'light',
+      isAuthenticated: false,
       smilesInput: '',
       targetInput: '',
       recentSearches: [],
@@ -81,6 +86,12 @@ export const useAppStore = create<AppState>()(
         status: 'idle',
         data: null,
         error: null,
+      },
+
+      setAuthenticated: (authenticated) => set({ isAuthenticated: authenticated }),
+
+      logout: () => {
+        set({ isAuthenticated: false });
       },
 
       // Initial clean state (zeros)
@@ -294,6 +305,7 @@ export const useAppStore = create<AppState>()(
       name: 'dtiv-app-state-v3',
       partialize: (state) => ({
         theme: state.theme,
+        isAuthenticated: state.isAuthenticated,
         recentSearches: state.recentSearches,
         selectedReportType: state.selectedReportType,
         stats: state.stats,

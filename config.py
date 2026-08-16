@@ -25,6 +25,20 @@ class BaseConfig:
     SECRET_KEY: str = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
     MAX_PAYLOAD_SIZE: int = int(os.environ.get("MAX_PAYLOAD_SIZE", 2 * 1024 * 1024))  # 2MB
 
+    # ── Authentication / WebAuthn ────────────────────────────────────────
+    # These defaults keep the existing local demo account working. Production
+    # deployments must supply a strong SECRET_KEY and explicit WebAuthn values.
+    AUTH_DEMO_USERNAME: str = os.environ.get("AUTH_DEMO_USERNAME", "safar@2006")
+    AUTH_DEMO_PASSWORD: str = os.environ.get("AUTH_DEMO_PASSWORD", "safar@2006")
+    WEBAUTHN_RP_ID: str = os.environ.get("WEBAUTHN_RP_ID", "localhost")
+    WEBAUTHN_RP_NAME: str = os.environ.get("WEBAUTHN_RP_NAME", "Molevia AI")
+    WEBAUTHN_ORIGINS: str = os.environ.get(
+        "WEBAUTHN_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5001"
+    )
+    PASSKEY_DATABASE_PATH: str = os.environ.get(
+        "PASSKEY_DATABASE_PATH", os.path.join(os.path.dirname(__file__), "instance", "passkeys.sqlite3")
+    )
+
     # ── PubChem API ──────────────────────────────────────────────────────
     PUBCHEM_BASE_URL: str = os.environ.get(
         "PUBCHEM_BASE_URL",

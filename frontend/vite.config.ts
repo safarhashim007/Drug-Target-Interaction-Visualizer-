@@ -16,7 +16,8 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        // Matches the Flask development default in config.py.
+        target: 'http://localhost:5001',
         changeOrigin: true,
       },
     },

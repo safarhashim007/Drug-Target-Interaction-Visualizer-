@@ -50,6 +50,8 @@ htmlcov/
 *.log
 flask_log.txt
 
+# Runtime WebAuthn public-key credential store
+instance/*.sqlite3
+
 # Streamlit
 .streamlit/
-

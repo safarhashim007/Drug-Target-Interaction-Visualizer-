@@ -7,11 +7,13 @@ controllers: validate input → call service → return JSON response.
 The blueprint is registered at /api/v1 and /api (for backward compatibility).
 """
 
+import base64
+import secrets
 import time
 from datetime import datetime, timezone
 from typing import Any, Dict, Union
 
-from flask import Blueprint, Response, jsonify, request
+from flask import Blueprint, Response, current_app, jsonify, request, session
 
 from api.validation import (
     validate_cid,
@@ -30,6 +32,7 @@ from services import (
 )
 from utils.exceptions import InvalidSmilesError, ValidationError
 from utils.logger import get_logger, log_structured
+from services.passkey_service import PasskeyError, PasskeyService
 
 logger = get_logger(__name__)
 
@@ -37,6 +40,117 @@ logger = get_logger(__name__)
 START_TIME: float = time.time()
 
 api_bp = Blueprint("api", __name__)
+
+
+def _passkey_service() -> PasskeyService:
+    return current_app.extensions["passkey_service"]
+
+
+def _require_authenticated_user() -> str:
+    user_name = session.get("auth_user")
+    if not user_name:
+        raise PasskeyError("Sign in with your password before managing passkeys.")
+    return str(user_name)
+
+
+def _new_challenge(purpose: str) -> bytes:
+    challenge = secrets.token_bytes(32)
+    session[f"webauthn_{purpose}_challenge"] = base64.urlsafe_b64encode(challenge).decode("ascii")
+    return challenge
+
+
+def _consume_challenge(purpose: str) -> bytes:
+    encoded = session.pop(f"webauthn_{purpose}_challenge", None)
+    if not encoded:
+        raise PasskeyError("This passkey request expired. Please try again.")
+    return base64.urlsafe_b64decode(encoded)
+
+
+def _request_origin() -> str:
+    # WebAuthn verification must use an allow-listed origin, never a value sent
+    # back by the browser in the credential response.
+    return request.headers.get("Origin", request.host_url.rstrip("/"))
+
+
+@api_bp.route("/auth/login", methods=["POST"])
+def password_login() -> Any:
+    """Create the existing authenticated session after password verification."""
+    payload = request.get_json(silent=True) or {}
+    username = str(payload.get("username", "")).strip()
+    password = str(payload.get("password", ""))
+    if not secrets.compare_digest(username, current_app.config["AUTH_DEMO_USERNAME"]) or not secrets.compare_digest(
+        password, current_app.config["AUTH_DEMO_PASSWORD"]
+    ):
+        return jsonify({"error": "Invalid credentials."}), 401
+    session.clear()
+    session["auth_user"] = username
+    return jsonify({"authenticated": True, "user": username})
+
+
+@api_bp.route("/auth/logout", methods=["POST"])
+def logout() -> Any:
+    session.clear()
+    return jsonify({"authenticated": False})
+
+
+@api_bp.route("/auth/passkeys/status")
+def passkey_status() -> Any:
+    try:
+        user_name = _require_authenticated_user()
+    except PasskeyError as error:
+        return jsonify({"error": str(error)}), 401
+    return jsonify({"enrolled": _passkey_service().has_passkey(user_name)})
+
+
+@api_bp.route("/auth/passkeys/registration/options", methods=["POST"])
+def passkey_registration_options() -> Any:
+    try:
+        user_name = _require_authenticated_user()
+        return jsonify(_passkey_service().registration_options(user_name, _new_challenge("registration")))
+    except PasskeyError as error:
+        return jsonify({"error": str(error)}), 401
+
+
+@api_bp.route("/auth/passkeys/registration/verify", methods=["POST"])
+def passkey_registration_verify() -> Any:
+    try:
+        user_name = _require_authenticated_user()
+        credential = request.get_json(silent=True)
+        if not isinstance(credential, dict):
+            raise PasskeyError("Passkey enrollment response is missing.")
+        _passkey_service().verify_registration(
+            user_name, credential, _consume_challenge("registration"), _request_origin()
+        )
+        return jsonify({"enrolled": True})
+    except PasskeyError as error:
+        return jsonify({"error": str(error)}), 400
+    except Exception:
+        logger.exception("Passkey enrollment verification failed")
+        return jsonify({"error": "Could not verify this passkey. Please try again."}), 400
+
+
+@api_bp.route("/auth/passkeys/authentication/options", methods=["POST"])
+def passkey_authentication_options() -> Any:
+    return jsonify(_passkey_service().authentication_options(_new_challenge("authentication")))
+
+
+@api_bp.route("/auth/passkeys/authentication/verify", methods=["POST"])
+def passkey_authentication_verify() -> Any:
+    try:
+        credential = request.get_json(silent=True)
+        if not isinstance(credential, dict):
+            raise PasskeyError("Passkey authentication response is missing.")
+        user_name = _passkey_service().verify_authentication(
+            credential, _consume_challenge("authentication"), _request_origin()
+        )
+        session.clear()
+        session["auth_user"] = user_name
+        return jsonify({"authenticated": True, "user": user_name})
+    except PasskeyError as error:
+        return jsonify({"error": str(error)}), 401
+    except Exception:
+        logger.exception("Passkey authentication verification failed")
+        return jsonify({"error": "Could not verify this passkey. Please sign in with your password."}), 401
 
 
 @api_bp.route("/health")

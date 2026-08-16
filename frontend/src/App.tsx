@@ -1,8 +1,10 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAppStore } from '@/store/useAppStore';
 import { MainLayout } from '@/components/layouts/MainLayout';
 
+import { LoginPage } from '@/pages/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { CopilotPage } from '@/pages/CopilotPage';
 import { CompoundSearchPage } from '@/pages/CompoundSearchPage';
@@ -29,19 +31,37 @@ const queryClient = new QueryClient({
   },
 });
 
+const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { isAuthenticated } = useAppStore();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return <>{children}</>;
+};
+
 export const App: React.FC = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<MainLayout />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <MainLayout />
+              </ProtectedRoute>
+            }
+          >
             <Route index element={<DashboardPage />} />
             <Route path="copilot" element={<CopilotPage />} />
             <Route path="compound-search" element={<CompoundSearchPage />} />
             <Route path="molecular-intelligence" element={<MolecularIntelligencePage />} />
             <Route path="admet" element={<ADMETPage />} />
             <Route path="binding-affinity" element={<BindingAffinityPage />} />
-
             <Route path="virtual-screening" element={<VirtualScreeningPage />} />
             <Route path="docking" element={<DockingPage />} />
             <Route path="knowledge-graph" element={<KnowledgeGraphPage />} />
