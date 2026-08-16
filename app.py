@@ -11,7 +11,6 @@ and environment-based configuration.
 import os
 import time
 from typing import Any, Optional, Type
-
 from flasgger import Swagger  # type: ignore
 from flask import Flask, Response, g, jsonify, render_template, request, send_from_directory
 from flask_cors import CORS  # type: ignore

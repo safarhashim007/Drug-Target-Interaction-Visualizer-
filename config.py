@@ -70,8 +70,8 @@ class BaseConfig:
     MAX_CID_LENGTH: int = int(os.environ.get("MAX_CID_LENGTH", 20))
 
     # ── Visualization ────────────────────────────────────────────────────
-    SVG_WIDTH: int = int(os.environ.get("SVG_WIDTH", 320))
-    SVG_HEIGHT: int = int(os.environ.get("SVG_HEIGHT", 190))
+    SVG_WIDTH: int = int(os.environ.get("SVG_WIDTH", 450))
+    SVG_HEIGHT: int = int(os.environ.get("SVG_HEIGHT", 280))
     EMBED_RANDOM_SEED: int = int(os.environ.get("EMBED_RANDOM_SEED", 42))
 
     # ── Logging ──────────────────────────────────────────────────────────

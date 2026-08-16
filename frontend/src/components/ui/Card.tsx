@@ -10,7 +10,7 @@ interface CardProps {
 
 export const Card: React.FC<CardProps> = ({ children, className = '', title, subtitle, action }) => {
   return (
-    <div className={`bg-white border border-gray-200/70 rounded-xl p-5 ${className}`}>
+    <div className={`bg-white border border-[rgba(0,0,0,0.06)] rounded-xl p-5 ${className}`}>
       {(title || subtitle || action) && (
         <div className="flex justify-between items-start mb-4">
           <div>

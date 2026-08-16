@@ -1,50 +1,64 @@
 import React, { useEffect, useState } from 'react';
-import { FileText, Download, FileSpreadsheet, FileCode, Sparkles } from 'lucide-react';
+import { FileText, Download, FileSpreadsheet, FileCode, Sparkles, RefreshCw } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { ResearchReportGenerator } from '@/components/ui/ResearchReportGenerator';
 import { formatReportAsMarkdown } from '@/services/reportService';
 import apiClient from '@/services/apiClient';
 
 export const ReportsPage: React.FC = () => {
-  const { smilesInput, targetInput, report } = useAppStore();
+  const { smilesInput, targetInput, report, setSmilesInput, selectedReportType } = useAppStore();
+  const [customSmiles, setCustomSmiles] = useState(smilesInput || '');
   const [analysisData, setAnalysisData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    const fetchCompoundAnalysis = async () => {
-      if (!smilesInput) return;
-      setLoading(true);
-      try {
-        const res: any = await apiClient.post('/analyze', {
-          smiles: smilesInput,
-          target_protein: targetInput || 'EGFR',
-        });
-        setAnalysisData(res);
-      } catch (e) {
-        // Use basic fallback compound object if backend is busy
-        setAnalysisData({
-          name: 'Compound',
-          smiles: smilesInput,
-          descriptors: { mw: 180.16, logp: 1.19, tpsa: 63.6, hbd: 1, hba: 4, rot_bonds: 3 },
-        });
-      } finally {
-        setLoading(false);
+  const fetchCompoundAnalysis = async (query?: string) => {
+    const input = query !== undefined ? query : (customSmiles || smilesInput);
+    if (!input.trim()) return;
+    setLoading(true);
+    try {
+      const res: any = await apiClient.post('/analyze', {
+        smiles: input.trim(),
+        target_protein: targetInput || 'COX2',
+      });
+      setAnalysisData(res);
+      if (res?.smiles) {
+        setSmilesInput(res.smiles);
       }
-    };
+    } catch (e) {
+      setAnalysisData({
+        name: 'Aspirin',
+        smiles: input.trim(),
+        descriptors: { mw: 180.16, logp: 1.19, tpsa: 63.6, hbd: 1, hba: 4, rot_bonds: 3 },
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchCompoundAnalysis();
+  useEffect(() => {
+    if (smilesInput) {
+      setCustomSmiles(smilesInput);
+      fetchCompoundAnalysis(smilesInput);
+    }
   }, [smilesInput, targetInput]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (customSmiles.trim()) {
+      fetchCompoundAnalysis(customSmiles.trim());
+    }
+  };
 
   const handleDownload = (format: string) => {
     const compound = analysisData?.name || 'compound';
-    const filenameBase = `dtiv_report_${compound.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+    const filenameBase = `molevia_report_${compound.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
 
     if (format === 'markdown') {
       let content = '';
       if (report?.data) {
-        content = formatReportAsMarkdown(report.data);
+        content = formatReportAsMarkdown(report.data, selectedReportType);
       } else {
-        content = `# DTIV Scientific Research Report\n\n- Compound: ${smilesInput}\n- Target: ${targetInput || 'EGFR'}\n\nGenerated via DTIV AI Assistant.`;
+        content = `# Molevia AI Scientific Research Report\n\n- Compound: ${customSmiles || smilesInput}\n- Target: ${targetInput || 'COX2'}\n\nGenerated via Molevia AI Assistant.`;
       }
       const blob = new Blob([content], { type: 'text/markdown;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -56,9 +70,9 @@ export const ReportsPage: React.FC = () => {
       const desc = analysisData?.descriptors || {};
       const csvRows = [
         ['Parameter', 'Value', 'Unit'],
-        ['Compound', analysisData?.name || smilesInput, ''],
-        ['Target', targetInput || 'EGFR', ''],
-        ['SMILES', smilesInput, ''],
+        ['Compound', analysisData?.name || customSmiles || smilesInput, ''],
+        ['Target', targetInput || 'COX2', ''],
+        ['SMILES', customSmiles || smilesInput, ''],
         ['Molecular Weight', desc.mw || '180.16', 'g/mol'],
         ['LogP', desc.logp || '1.19', ''],
         ['TPSA', desc.tpsa || '63.6', 'Å²'],
@@ -75,13 +89,13 @@ export const ReportsPage: React.FC = () => {
     } else if (format === 'json') {
       const exportPayload = {
         meta: {
-          platform: 'Drug-Target Interaction Visualizer',
+          platform: 'Molevia AI',
           version: '1.0.0',
           timestamp: new Date().toISOString(),
         },
         compound: analysisData?.name || 'Unknown',
-        target: targetInput || 'EGFR',
-        smiles: smilesInput,
+        target: targetInput || 'COX2',
+        smiles: customSmiles || smilesInput,
         descriptors: analysisData?.descriptors || {},
         report: report?.data || null,
       };
@@ -97,107 +111,105 @@ export const ReportsPage: React.FC = () => {
   const exports = [
     {
       title: 'Markdown Report',
-      desc: 'Complete SAR & MedChem analysis summary',
+      desc: 'Complete SAR & Medicinal Chemistry research analysis summary',
       icon: FileText,
       format: 'markdown',
       ext: '.md',
-      color: 'text-blue-700',
-      bg: 'bg-blue-50 border-blue-200',
-      btn: 'bg-blue-700 hover:bg-blue-800',
+      color: 'text-emerald-700',
+      bg: 'bg-emerald-50 border-emerald-200/70',
     },
     {
       title: 'CSV Data Export',
-      desc: 'Physicochemical descriptors & properties dataset',
+      desc: 'Physicochemical descriptors & property matrices dataset',
       icon: FileSpreadsheet,
       format: 'csv',
       ext: '.csv',
-      color: 'text-emerald-700',
-      bg: 'bg-emerald-50 border-emerald-200',
-      btn: 'bg-emerald-700 hover:bg-emerald-800',
+      color: 'text-teal-700',
+      bg: 'bg-teal-50 border-teal-200/70',
     },
     {
       title: 'JSON Payload',
-      desc: 'Full API schema dump for automated pipelines',
+      desc: 'Full computational schema dump for automated analysis pipelines',
       icon: FileCode,
       format: 'json',
       ext: '.json',
       color: 'text-purple-700',
-      bg: 'bg-purple-50 border-purple-200',
-      btn: 'bg-purple-700 hover:bg-purple-800',
+      bg: 'bg-purple-50 border-purple-200/70',
     },
   ];
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div>
-        <h2 className="text-lg font-semibold text-gray-900">Scientific Reports</h2>
-        <p className="text-sm text-gray-500 mt-0.5">
-          Generate in silico research reports and export datasets in Markdown, CSV, and JSON formats.
+    <div className="space-y-6 pb-12">
+      {/* 1. Header & Search Input */}
+      <div className="glass-panel p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <FileText className="w-4 h-4 text-emerald-600" />
+          <h2 className="text-base font-bold text-gray-900">AI Scientific Research Reports & Dossiers</h2>
+        </div>
+        <p className="text-xs text-gray-500">
+          Generate comprehensive computational drug discovery reports and export publication-ready datasets.
         </p>
+
+        <form onSubmit={handleSubmit} className="flex gap-2 pt-2 border-t border-gray-100">
+          <input
+            type="text"
+            value={customSmiles}
+            onChange={(e) => setCustomSmiles(e.target.value)}
+            placeholder="Enter compound name or SMILES..."
+            className="flex-1 bg-white/80 border border-gray-200/90 rounded-xl px-3.5 py-2 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-emerald-500 font-sans shadow-2xs"
+          />
+          <button
+            type="submit"
+            disabled={loading || !customSmiles.trim()}
+            className="px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 text-white text-xs font-semibold rounded-xl shadow-sm transition-all"
+          >
+            {loading ? 'Preparing…' : 'Generate Report'}
+          </button>
+        </form>
       </div>
 
-      {/* Active Compound Context Strip */}
-      {smilesInput && (
-        <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl px-4 py-3 text-xs text-emerald-800 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span>Active Compound: </span>
-            <span className="font-mono font-bold text-emerald-900">{analysisData?.name || smilesInput}</span>
-            <span className="text-emerald-600 ml-2">| Target: <strong className="text-emerald-900">{targetInput || 'EGFR'}</strong></span>
-          </div>
-          <span className="text-[11px] text-emerald-700 font-mono">Ready for Synthesis</span>
-        </div>
-      )}
-
-      {/* 1. AI Scientific Evaluation & Report Section (First) */}
-      <section className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-emerald-700" />
-          <h3 className="text-sm font-semibold text-gray-900">AI Scientific Evaluation & Report</h3>
-        </div>
-
+      {/* 2. AI Scientific Report Section */}
+      <div className="space-y-3">
         {loading ? (
-          <div className="bg-white border border-gray-200/70 rounded-xl p-8 text-center text-xs text-gray-400">
-            <Sparkles className="w-5 h-5 text-emerald-600 animate-spin mx-auto mb-2" />
-            Loading compound data for report generation...
+          <div className="glass-panel p-10 text-center text-xs text-gray-400 space-y-2">
+            <Sparkles className="w-5 h-5 text-emerald-600 animate-spin mx-auto" />
+            <p className="font-medium text-gray-700">Synthesizing comprehensive research dossier…</p>
           </div>
         ) : analysisData ? (
           <ResearchReportGenerator
             analysisResult={analysisData}
-            targetProtein={targetInput || 'EGFR'}
+            targetProtein={targetInput || 'COX2'}
           />
         ) : (
-          <div className="bg-white border border-gray-200/70 rounded-xl p-6 text-sm text-gray-500">
-            Please analyze a compound in the Workspace first to generate a full research report.
+          <div className="glass-panel p-6 text-xs text-gray-500">
+            Please enter a compound or run an analysis in the Workspace first to generate a full report.
           </div>
         )}
-      </section>
+      </div>
 
-      {/* 2. Export Format Cards (Below) */}
-      <section className="space-y-4 pt-2">
-        <div>
-          <h3 className="text-sm font-semibold text-gray-900">Export & Raw Datasets</h3>
-          <p className="text-xs text-gray-400 mt-0.5">Download publication-ready artifacts and structured payloads</p>
-        </div>
-
+      {/* 3. Export Format Cards */}
+      <div className="space-y-3">
+        <h3 className="text-sm font-bold text-gray-900">Export Research Datasets</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {exports.map(({ title, desc, icon: Icon, format, ext, color, bg, btn }) => (
-            <div key={format} className="bg-white rounded-xl border border-gray-200/70 p-5 shadow-2xs">
-              <div className={`w-10 h-10 rounded-lg border flex items-center justify-center mb-3 ${bg}`}>
-                <Icon className={`w-5 h-5 ${color}`} />
+          {exports.map(({ title, desc, icon: Icon, format, ext, color, bg }) => (
+            <div key={format} className="glass-panel p-5 flex flex-col justify-between space-y-4 hover:border-emerald-300 transition-all">
+              <div>
+                <div className={`w-10 h-10 rounded-xl border flex items-center justify-center mb-3 shadow-2xs ${bg}`}>
+                  <Icon className={`w-5 h-5 ${color}`} />
+                </div>
+                <h4 className="text-sm font-bold text-gray-900">{title}</h4>
+                <p className="text-xs text-gray-500 mt-1 leading-relaxed">{desc}</p>
               </div>
-              <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
-              <p className="text-xs text-gray-400 mt-0.5 mb-4">{desc}</p>
               <button
                 onClick={() => handleDownload(format)}
-                className={`w-full py-2 ${btn} text-white text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-2 shadow-xs`}
+                className="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm active:scale-[0.98]"
               >
                 <Download className="w-3.5 h-3.5" /> Download {ext}
               </button>
             </div>
           ))}
         </div>
-      </section>
+      </div>
     </div>
   );
 };

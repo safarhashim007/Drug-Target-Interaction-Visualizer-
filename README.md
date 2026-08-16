@@ -1,4 +1,4 @@
-# DTIV — Drug Target Interaction Visualizer
+# Molevia AI — AI Drug Discovery & Molecular Intelligence Platform
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 [![React 19](https://img.shields.io/badge/react-19-61dafb.svg)](https://react.dev/)
@@ -8,7 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Coverage: 94%](https://img.shields.io/badge/coverage-94%25-brightgreen.svg)](htmlcov/index.html)
 
-**DTIV (Drug-Target Interaction Visualizer)** is an AI-assisted in silico drug discovery workspace that transforms complex molecular analysis into explainable, structured scientific insights.
+**Molevia AI** is an AI-assisted in silico drug discovery workspace that transforms complex molecular analysis into explainable, structured scientific insights.
 
 ---
 
@@ -20,7 +20,7 @@ Early-stage drug discovery is slowed down by fragmented computational tools, hig
 
 ## 💡 Solution
 
-**DTIV** unifies the entire computational discovery pipeline into a single, cohesive scientific workstation:
+**Molevia AI** unifies the entire computational discovery pipeline into a single, cohesive scientific workstation:
 
 - 🔬 **Compound Analysis & Descriptors**: Instant canonical SMILES resolution, PubChem lookup, and RDKit physicochemical descriptors (MW, LogP, TPSA, HBD, HBA, Rotatable Bonds).
 - 🎯 **Drug-Target Interaction Visualization**: Multi-modal target affinity scoring ($pK_d$), binding probability estimation, and 50-target protein virtual screening.
@@ -65,7 +65,7 @@ Early-stage drug discovery is slowed down by fragmented computational tools, hig
 
 ## 🚀 Deployment on Render
 
-DTIV is pre-configured for instant zero-configuration deployment on [Render](https://render.com) via Docker.
+Molevia AI is pre-configured for instant zero-configuration deployment on [Render](https://render.com) via Docker.
 
 ### 1-Click / Blueprint Deployment
 
@@ -155,7 +155,7 @@ npm run build
 
 ## ⚠️ Scientific Disclaimer
 
-> **DTIV provides computational research assistance.** Predictions, scoring metrics, and generated insights are intended for preliminary in silico screening and research exploration. All computational hypotheses require formal in vitro and experimental validation.
+> **Molevia AI provides computational research assistance.** Predictions, scoring metrics, and generated insights are intended for preliminary in silico screening and research exploration. All computational hypotheses require formal in vitro and experimental validation.
 
 ---
 

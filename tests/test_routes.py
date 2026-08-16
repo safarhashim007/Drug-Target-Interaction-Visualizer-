@@ -16,7 +16,7 @@ class TestIndexRoute:
         """Index route should return 200 with HTML content."""
         resp = client.get("/")
         assert resp.status_code == 200
-        assert b"Drug-Target Interaction Visualizer" in resp.data
+        assert b"Molevia AI" in resp.data
 
     def test_index_content_type(self, client: Any) -> None:
         """Index should return text/html content type."""

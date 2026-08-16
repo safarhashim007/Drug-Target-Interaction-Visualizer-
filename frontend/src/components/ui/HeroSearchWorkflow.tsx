@@ -106,10 +106,10 @@ export const HeroSearchWorkflow: React.FC<HeroSearchWorkflowProps> = ({
   };
 
   return (
-    <div className="bg-white border border-gray-200/70 rounded-xl p-6 space-y-5">
+    <div className="workspace-panel p-6 space-y-5">
       {/* Title */}
       <div className="flex items-center gap-2">
-        <FlaskConical className="w-4 h-4 text-emerald-700" />
+        <FlaskConical className="w-4 h-4 text-emerald-600 stroke-[1.5]" />
         <h2 className="text-sm font-semibold text-gray-900">Molecular Analysis Workspace</h2>
       </div>
 
@@ -125,7 +125,7 @@ export const HeroSearchWorkflow: React.FC<HeroSearchWorkflowProps> = ({
             value={smilesInput}
             onChange={(e) => setSmilesInput(e.target.value)}
             placeholder="Name, SMILES, or identifier (e.g. Aspirin)"
-            className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-emerald-500 transition-all font-mono"
+            className="w-full bg-gray-50/80 border border-[rgba(0,0,0,0.08)] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all font-mono"
           />
         </div>
 
@@ -139,7 +139,7 @@ export const HeroSearchWorkflow: React.FC<HeroSearchWorkflowProps> = ({
             value={targetInput}
             onChange={(e) => setTargetInput(e.target.value.toUpperCase())}
             placeholder="e.g. EGFR"
-            className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-emerald-500 transition-all font-mono uppercase"
+            className="w-full bg-gray-50/80 border border-[rgba(0,0,0,0.08)] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all font-mono uppercase"
           />
         </div>
 
@@ -150,8 +150,8 @@ export const HeroSearchWorkflow: React.FC<HeroSearchWorkflowProps> = ({
             disabled={status === 'running' || !smilesInput.trim()}
             className={`w-full py-2.5 px-3 rounded-lg text-sm font-medium flex items-center justify-center gap-1.5 transition-all duration-150 ${
               status === 'running'
-                ? 'bg-emerald-700/60 text-white cursor-not-allowed'
-                : 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                ? 'bg-emerald-600/60 text-white cursor-not-allowed'
+                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
             }`}
           >
             {status === 'running' ? (

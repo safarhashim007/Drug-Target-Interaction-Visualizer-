@@ -91,7 +91,7 @@ class ResearchAssistantReasoning:
         # Default fallback
         else:
             answer = f"Analyzed compound query. Molecule Weight: {descriptors.get('mw', 'N/A')} Da, LogP: {descriptors.get('logp', 'N/A')}. Select a specific query regarding ADMET, Target Affinity, Docking, or Lead Optimization."
-            source_module = "DTIV Copilot Reasoning Engine"
+            source_module = "Molevia AI Copilot Reasoning Engine"
 
         return {
             "question": question,

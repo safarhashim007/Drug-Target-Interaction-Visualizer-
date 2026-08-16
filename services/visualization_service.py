@@ -41,6 +41,8 @@ def generate_2d_svg(mol: Any) -> str:
         opts = drawer.drawOptions()
         opts.addStereoAnnotation = True  # type: ignore
         opts.clearBackground = False  # type: ignore
+        opts.padding = 0.05  # type: ignore
+        opts.bondLineWidth = 2.0  # type: ignore
         drawer.DrawMolecule(mol)
         drawer.FinishDrawing()
         svg: str = drawer.GetDrawingText()

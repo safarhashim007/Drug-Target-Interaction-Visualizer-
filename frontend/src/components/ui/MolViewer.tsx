@@ -1,10 +1,22 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react';
+
+export interface MolViewerHandle {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  resetOrientation: () => void;
+  toggleSpin: () => boolean;
+  exportImage: (filename?: string) => void;
+  toggleFullscreen: () => void;
+}
 
 interface MolViewerProps {
   pdbData?: string;
   sdfData?: string;
   height?: string;
-  styleType?: 'stick' | 'sphere' | 'cartoon';
+  styleType?: 'stick' | 'sphere' | 'cartoon' | 'surface' | 'pocket';
+  backgroundColor?: string;
+  compoundName?: string;
+  showControls?: boolean;
 }
 
 const load3Dmol = async (): Promise<any> => {
@@ -27,13 +39,79 @@ const load3Dmol = async (): Promise<any> => {
   }
 };
 
-export const MolViewer: React.FC<MolViewerProps> = ({
+export const MolViewer = forwardRef<MolViewerHandle, MolViewerProps>(({
   pdbData,
   sdfData,
   height = '320px',
   styleType = 'stick',
-}) => {
+  backgroundColor = '#0f172a',
+  compoundName = 'structure',
+}, ref) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const viewerRef = useRef<any>(null);
+  const isSpinningRef = useRef<boolean>(false);
+
+  // Imperative handle for parent components
+  useImperativeHandle(ref, () => ({
+    zoomIn: () => {
+      if (viewerRef.current) {
+        viewerRef.current.zoom(1.25, 200);
+        viewerRef.current.render();
+      }
+    },
+    zoomOut: () => {
+      if (viewerRef.current) {
+        viewerRef.current.zoom(0.8, 200);
+        viewerRef.current.render();
+      }
+    },
+    resetOrientation: () => {
+      if (viewerRef.current) {
+        viewerRef.current.zoomTo();
+        viewerRef.current.render();
+      }
+    },
+    toggleSpin: () => {
+      if (viewerRef.current) {
+        if (isSpinningRef.current) {
+          viewerRef.current.spin(false);
+          isSpinningRef.current = false;
+        } else {
+          viewerRef.current.spin('y', 1);
+          isSpinningRef.current = true;
+        }
+        return isSpinningRef.current;
+      }
+      return false;
+    },
+    exportImage: (filename = `${compoundName.toLowerCase().replace(/[^a-z0-9]/g, '_')}_3d.png`) => {
+      if (viewerRef.current && containerRef.current) {
+        try {
+          const uri = viewerRef.current.pngURI();
+          if (uri) {
+            const link = document.createElement('a');
+            link.href = uri;
+            link.download = filename;
+            link.click();
+          }
+        } catch (e) {
+          console.warn('Canvas export failed:', e);
+        }
+      }
+    },
+    toggleFullscreen: () => {
+      if (!containerRef.current) return;
+      if (!document.fullscreenElement) {
+        containerRef.current.requestFullscreen?.().catch((err) => {
+          console.warn('Fullscreen request error:', err);
+        });
+      } else {
+        document.exitFullscreen?.().catch((err) => {
+          console.warn('Exit fullscreen error:', err);
+        });
+      }
+    },
+  }));
 
   useEffect(() => {
     let isMounted = true;
@@ -46,10 +124,12 @@ export const MolViewer: React.FC<MolViewerProps> = ({
       containerRef.current.innerHTML = '';
 
       const viewer = $3Dmol.createViewer(containerRef.current, {
-        backgroundColor: '#0f172a',
+        backgroundColor,
       });
 
       if (!viewer) return;
+      viewerRef.current = viewer;
+      isSpinningRef.current = false;
 
       let hasModel = false;
 
@@ -59,10 +139,19 @@ export const MolViewer: React.FC<MolViewerProps> = ({
           const recModel = viewer.addModel(pdbData, 'pdb');
           if (recModel) {
             hasModel = true;
-            if (styleType === 'cartoon') {
+            if (styleType === 'cartoon' || styleType === 'pocket') {
               recModel.setStyle({}, { cartoon: { color: 'spectrum', opacity: 0.9 } });
             } else if (styleType === 'sphere') {
               recModel.setStyle({}, { sphere: { colorscheme: 'Jmol', scale: 0.25 } });
+            } else if (styleType === 'surface') {
+              recModel.setStyle({}, { stick: { colorscheme: 'Jmol', radius: 0.15, opacity: 0.4 } });
+              try {
+                if ($3Dmol.SurfaceType) {
+                  viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: 0.75, colorscheme: 'Jmol' }, { model: recModel });
+                }
+              } catch (surfErr) {
+                console.warn('Surface rendering note:', surfErr);
+              }
             } else {
               recModel.setStyle({}, { stick: { colorscheme: 'Jmol', radius: 0.15, opacity: 0.85 } });
             }
@@ -81,9 +170,32 @@ export const MolViewer: React.FC<MolViewerProps> = ({
             if (pdbData && pdbData.trim()) {
               // Highlight ligand in active site with vibrant green sticks
               ligModel.setStyle({}, { stick: { colorscheme: 'greenCarbon', radius: 0.35 } });
+              if (styleType === 'pocket') {
+                try {
+                  if ($3Dmol.SurfaceType) {
+                    viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: 0.5, color: '#10b981' }, { model: ligModel });
+                  }
+                } catch (e) {}
+              }
             } else {
               if (styleType === 'sphere') {
                 ligModel.setStyle({}, { sphere: { colorscheme: 'Jmol', scale: 0.35 } });
+              } else if (styleType === 'surface') {
+                ligModel.setStyle({}, { stick: { colorscheme: 'Jmol', radius: 0.2 } });
+                try {
+                  if ($3Dmol.SurfaceType) {
+                    viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: 0.8, colorscheme: 'Jmol' }, { model: ligModel });
+                  }
+                } catch (surfErr) {
+                  ligModel.setStyle({}, { sphere: { colorscheme: 'Jmol', scale: 0.4 } });
+                }
+              } else if (styleType === 'pocket') {
+                ligModel.setStyle({}, { stick: { colorscheme: 'greenCarbon', radius: 0.32 } });
+                try {
+                  if ($3Dmol.SurfaceType) {
+                    viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: 0.55, color: '#059669' }, { model: ligModel });
+                  }
+                } catch (e) {}
               } else if (styleType === 'cartoon') {
                 ligModel.setStyle({}, { stick: { colorscheme: 'greenCarbon', radius: 0.25 } });
               } else {
@@ -110,7 +222,11 @@ export const MolViewer: React.FC<MolViewerProps> = ({
 `;
         const defModel = viewer.addModel(defaultSdf, 'sdf');
         if (defModel) {
-          defModel.setStyle({}, { stick: { colorscheme: 'Jmol', radius: 0.25 } });
+          if (styleType === 'sphere') {
+            defModel.setStyle({}, { sphere: { colorscheme: 'Jmol', scale: 0.35 } });
+          } else {
+            defModel.setStyle({}, { stick: { colorscheme: 'Jmol', radius: 0.25 } });
+          }
         }
       }
 
@@ -123,21 +239,32 @@ export const MolViewer: React.FC<MolViewerProps> = ({
           viewer.resize();
           viewer.render();
         }
-      }, 50);
+      }, 60);
     };
 
     init();
 
+    const handleResize = () => {
+      if (viewerRef.current) {
+        viewerRef.current.resize();
+        viewerRef.current.render();
+      }
+    };
+    window.addEventListener('resize', handleResize);
+
     return () => {
       isMounted = false;
+      window.removeEventListener('resize', handleResize);
     };
-  }, [pdbData, sdfData, styleType]);
+  }, [pdbData, sdfData, styleType, backgroundColor]);
 
   return (
     <div
       ref={containerRef}
       style={{ height, width: '100%', minHeight: height }}
-      className="relative rounded-xl border border-gray-200 overflow-hidden bg-slate-900 shadow-inner"
+      className="relative rounded-xl border border-gray-200 overflow-hidden bg-slate-900 shadow-inner group"
     />
   );
-};
+});
+
+MolViewer.displayName = 'MolViewer';
