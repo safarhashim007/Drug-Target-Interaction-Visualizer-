@@ -1,21 +1,13 @@
 import apiClient from '@/services/apiClient';
 
-export interface PasskeySlot {
-  slot: number;
-  occupied: boolean;
-  person_name: string;
+export interface MasterPasskeyStatus {
+  enrolled: boolean;
+  person_name?: string;
   user_name?: string;
   credential_id?: string;
   created_at?: string;
   last_used_at?: string | null;
-}
-
-export interface PasskeySlotsResponse {
-  slots: PasskeySlot[];
-  total_enrolled: number;
   max_capacity: number;
-  step_up_required: boolean;
-  step_up_authorized: boolean;
 }
 
 const base64UrlToBuffer = (value: string): ArrayBuffer => {
@@ -88,58 +80,42 @@ export const isPlatformPasskeyAvailable = async (): Promise<boolean> => {
   return window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
 };
 
-export const fetchPasskeySlots = async (): Promise<PasskeySlotsResponse> => {
-  return apiClient.get('/auth/passkeys/slots');
+export const fetchMasterPasskeyStatus = async (): Promise<MasterPasskeyStatus> => {
+  return apiClient.get('/auth/passkeys/status');
 };
 
 /**
- * Perform step-up biometric verification of an existing authorized researcher
- * to approve registering an additional person's fingerprint.
- */
-export const authorizePasskeyEnrollment = async (): Promise<{ authorized: boolean; authorized_by: string }> => {
-  const options = await apiClient.post('/auth/passkeys/authentication/options');
-  const credential = (await navigator.credentials.get({
-    publicKey: authenticationOptions(options),
-  })) as PublicKeyCredential | null;
-  if (!credential) throw new Error('Biometric authorization was cancelled or failed.');
-  return apiClient.post('/auth/passkeys/authorize-enrollment', serialiseCredential(credential));
-};
-
-/**
- * Enroll a new researcher's fingerprint into a specific slot.
+ * Enroll or re-enroll the single Master Touch ID fingerprint.
  */
 export const enrollPlatformPasskey = async (
-  personName: string,
-  slotNumber?: number
-): Promise<{ enrolled: boolean; slot: number; person_name: string; total_enrolled: number }> => {
+  personName?: string
+): Promise<{ enrolled: boolean; person_name: string }> => {
   const options = await apiClient.post('/auth/passkeys/registration/options');
   const credential = (await navigator.credentials.create({
     publicKey: registrationOptions(options),
   })) as PublicKeyCredential | null;
-  if (!credential) throw new Error('No fingerprint passkey was created.');
+  if (!credential) throw new Error('No Touch ID fingerprint passkey was created.');
 
   return apiClient.post('/auth/passkeys/registration/verify', {
     credential: serialiseCredential(credential),
-    person_name: personName,
-    slot_number: slotNumber,
+    person_name: personName || 'Primary Researcher (Master Key)',
   });
 };
 
 /**
- * Remove an enrolled fingerprint slot.
+ * Delete / revoke the registered master fingerprint.
  */
-export const deletePasskeySlot = async (credentialId: string): Promise<void> => {
-  await apiClient.post('/auth/passkeys/delete', { credential_id: credentialId });
+export const deleteMasterPasskey = async (): Promise<void> => {
+  await apiClient.post('/auth/passkeys/delete');
 };
 
 /**
- * Sign in using any of the 3 enrolled fingerprints.
+ * Sign in using the single registered master fingerprint.
  */
 export const authenticateWithPlatformPasskey = async (): Promise<{
   authenticated: boolean;
   user: string;
   person_name?: string;
-  slot_number?: number;
 }> => {
   const options = await apiClient.post('/auth/passkeys/authentication/options');
   const credential = (await navigator.credentials.get({

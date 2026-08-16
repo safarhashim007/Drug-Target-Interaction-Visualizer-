@@ -2,7 +2,7 @@
 
 Biometric information never reaches this service. Browsers send only public-key
 credentials and signed assertions after their platform authenticator verifies the user.
-Access is strictly gated to a maximum of 3 authorized researchers.
+Access is strictly gated to 1 single Master Authorized Fingerprint.
 """
 
 import hashlib
@@ -11,7 +11,7 @@ import os
 import sqlite3
 import urllib.parse
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, Optional
 
 try:
     from webauthn import (
@@ -41,7 +41,7 @@ except ImportError:
     bytes_to_base64url = None  # type: ignore
 
 
-MAX_AUTHORIZED_PASSKEYS = 3
+MAX_AUTHORIZED_PASSKEYS = 1
 
 
 class PasskeyError(Exception):
@@ -54,7 +54,6 @@ class StoredCredential:
     public_key: bytes
     sign_count: int
     user_name: str
-    slot_number: int
     person_name: str
     created_at: str
     last_used_at: Optional[str]
@@ -83,23 +82,19 @@ class PasskeyService:
                     user_name TEXT NOT NULL,
                     public_key BLOB NOT NULL,
                     sign_count INTEGER NOT NULL DEFAULT 0,
-                    slot_number INTEGER DEFAULT 1,
-                    person_name TEXT DEFAULT 'Authorized Researcher',
+                    person_name TEXT DEFAULT 'Primary Researcher (Master Key)',
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     last_used_at TEXT
                 )
                 """
             )
-            # Ensure new columns exist if upgraded from older schema
+            # Ensure person_name column exists if upgraded
             cursor = connection.execute("PRAGMA table_info(passkeys)")
             columns = {row["name"] for row in cursor.fetchall()}
-            if "slot_number" not in columns:
-                connection.execute("ALTER TABLE passkeys ADD COLUMN slot_number INTEGER DEFAULT 1")
             if "person_name" not in columns:
-                connection.execute("ALTER TABLE passkeys ADD COLUMN person_name TEXT DEFAULT 'Authorized Researcher'")
+                connection.execute("ALTER TABLE passkeys ADD COLUMN person_name TEXT DEFAULT 'Primary Researcher (Master Key)'")
 
             connection.execute("CREATE INDEX IF NOT EXISTS idx_passkeys_user ON passkeys(user_name)")
-            connection.execute("CREATE INDEX IF NOT EXISTS idx_passkeys_slot ON passkeys(slot_number)")
 
     @staticmethod
     def _user_id(user_name: str) -> bytes:
@@ -109,64 +104,32 @@ class PasskeyService:
     def _json_options(options: Any) -> Dict[str, Any]:
         return json.loads(options_to_json(options))
 
-    def get_slots_status(self) -> List[Dict[str, Any]]:
+    def get_master_status(self) -> Dict[str, Any]:
         with self._connection() as connection:
-            rows = connection.execute(
-                "SELECT credential_id, user_name, slot_number, person_name, created_at, last_used_at FROM passkeys ORDER BY slot_number ASC"
-            ).fetchall()
+            row = connection.execute(
+                "SELECT credential_id, user_name, person_name, created_at, last_used_at FROM passkeys ORDER BY created_at DESC LIMIT 1"
+            ).fetchone()
 
-        occupied_by_slot: Dict[int, sqlite3.Row] = {}
-        for row in rows:
-            slot = row["slot_number"] or 1
-            occupied_by_slot[slot] = row
-
-        slots_status: List[Dict[str, Any]] = []
-        for slot in range(1, MAX_AUTHORIZED_PASSKEYS + 1):
-            if slot in occupied_by_slot:
-                row = occupied_by_slot[slot]
-                raw_id = bytes(row["credential_id"])
-                id_str = bytes_to_base64url(raw_id) if bytes_to_base64url else raw_id.hex()
-                slots_status.append({
-                    "slot": slot,
-                    "occupied": True,
-                    "person_name": row["person_name"] or f"Researcher {slot}",
-                    "user_name": row["user_name"],
-                    "credential_id": id_str,
-                    "created_at": row["created_at"],
-                    "last_used_at": row["last_used_at"],
-                })
-            else:
-                slots_status.append({
-                    "slot": slot,
-                    "occupied": False,
-                    "person_name": f"Slot #{slot} Available",
-                })
-        return slots_status
-
-    def total_passkeys_count(self) -> int:
-        with self._connection() as connection:
-            row = connection.execute("SELECT COUNT(*) as count FROM passkeys").fetchone()
-            return int(row["count"]) if row else 0
-
-    def next_available_slot(self) -> int:
-        with self._connection() as connection:
-            used_slots = {
-                int(row["slot_number"])
-                for row in connection.execute("SELECT slot_number FROM passkeys").fetchall()
-                if row["slot_number"] is not None
+        if row:
+            raw_id = bytes(row["credential_id"])
+            id_str = bytes_to_base64url(raw_id) if bytes_to_base64url else raw_id.hex()
+            return {
+                "enrolled": True,
+                "person_name": row["person_name"] or "Primary Researcher (Master Key)",
+                "user_name": row["user_name"],
+                "credential_id": id_str,
+                "created_at": row["created_at"],
+                "last_used_at": row["last_used_at"],
+                "max_capacity": 1,
             }
-        for slot in range(1, MAX_AUTHORIZED_PASSKEYS + 1):
-            if slot not in used_slots:
-                return slot
-        raise PasskeyError(f"All {MAX_AUTHORIZED_PASSKEYS} authorized biometric slots are currently occupied.")
+        return {
+            "enrolled": False,
+            "person_name": "No Master Fingerprint Registered",
+            "max_capacity": 1,
+        }
 
     def registration_options(self, user_name: str, challenge: bytes, rp_id: Optional[str] = None) -> Dict[str, Any]:
-        count = self.total_passkeys_count()
-        if count >= MAX_AUTHORIZED_PASSKEYS:
-            raise PasskeyError(f"Maximum capacity of {MAX_AUTHORIZED_PASSKEYS} authorized fingerprints reached. Remove an existing slot before enrolling a new person.")
-
         target_rp_id = rp_id or self.rp_id
-        existing = self._credentials_for_user(user_name)
         options = generate_registration_options(
             rp_id=target_rp_id,
             rp_name=self.rp_name,
@@ -174,9 +137,7 @@ class PasskeyService:
             user_name=user_name,
             user_display_name=user_name,
             challenge=challenge,
-            exclude_credentials=[
-                PublicKeyCredentialDescriptor(id=credential.credential_id) for credential in existing
-            ],
+            exclude_credentials=[],
             authenticator_selection=AuthenticatorSelectionCriteria(
                 authenticator_attachment=AuthenticatorAttachment.PLATFORM,
                 resident_key=ResidentKeyRequirement.REQUIRED,
@@ -202,13 +163,10 @@ class PasskeyService:
         origin: str,
         rp_id: Optional[str] = None,
         person_name: Optional[str] = None,
-        slot_number: Optional[int] = None,
     ) -> Dict[str, Any]:
         target_rp_id = rp_id or self.rp_id
         self._validate_origin(origin, target_rp_id)
-
-        target_slot = slot_number if (slot_number and 1 <= slot_number <= MAX_AUTHORIZED_PASSKEYS) else self.next_available_slot()
-        assigned_name = (person_name or "").strip() or f"Researcher {target_slot}"
+        assigned_name = (person_name or "").strip() or "Primary Researcher (Master Key)"
 
         verification = verify_registration_response(
             credential=credential,
@@ -219,31 +177,25 @@ class PasskeyService:
         )
 
         with self._connection() as connection:
+            # Strictly maintain 1 single master fingerprint: clear any prior keys
+            connection.execute("DELETE FROM passkeys")
             connection.execute(
                 """
-                INSERT INTO passkeys (credential_id, user_name, public_key, sign_count, slot_number, person_name)
-                VALUES (?, ?, ?, ?, ?, ?)
-                ON CONFLICT(credential_id) DO UPDATE SET
-                    user_name = excluded.user_name,
-                    public_key = excluded.public_key,
-                    sign_count = excluded.sign_count,
-                    slot_number = excluded.slot_number,
-                    person_name = excluded.person_name
+                INSERT INTO passkeys (credential_id, user_name, public_key, sign_count, person_name)
+                VALUES (?, ?, ?, ?, ?)
                 """,
                 (
                     bytes(verification.credential_id),
                     user_name,
                     bytes(verification.credential_public_key),
                     verification.sign_count,
-                    target_slot,
                     assigned_name,
                 ),
             )
 
         return {
-            "slot": target_slot,
+            "enrolled": True,
             "person_name": assigned_name,
-            "total_enrolled": self.total_passkeys_count(),
         }
 
     def verify_authentication(
@@ -254,7 +206,7 @@ class PasskeyService:
         credential_id = base64url_to_bytes(credential.get("rawId", ""))
         stored = self._credential_by_id(credential_id)
         if stored is None:
-            raise PasskeyError("This fingerprint is not registered as one of the 3 authorized researchers.")
+            raise PasskeyError("This fingerprint is not recognized as the registered master biometric key.")
         verification = verify_authentication_response(
             credential=credential,
             expected_challenge=challenge,
@@ -272,16 +224,16 @@ class PasskeyService:
         return {
             "user_name": stored.user_name,
             "person_name": stored.person_name,
-            "slot_number": stored.slot_number,
         }
 
-    def delete_passkey(self, credential_id_b64: str) -> None:
-        credential_id = base64url_to_bytes(credential_id_b64)
+    def delete_passkey(self) -> None:
         with self._connection() as connection:
-            connection.execute("DELETE FROM passkeys WHERE credential_id = ?", (credential_id,))
+            connection.execute("DELETE FROM passkeys")
 
     def has_passkey(self, user_name: str) -> bool:
-        return bool(self._credentials_for_user(user_name))
+        with self._connection() as connection:
+            row = connection.execute("SELECT COUNT(*) as count FROM passkeys").fetchone()
+            return bool(row and row["count"] > 0)
 
     def _validate_origin(self, origin: str, rp_id: Optional[str] = None) -> None:
         normalized = origin.rstrip("/")
@@ -300,18 +252,10 @@ class PasskeyService:
             return
         raise PasskeyError(f"Website origin '{normalized}' is not authorized to use Molevia passkeys.")
 
-    def _credentials_for_user(self, user_name: str) -> list[StoredCredential]:
-        with self._connection() as connection:
-            rows = connection.execute(
-                "SELECT credential_id, public_key, sign_count, user_name, slot_number, person_name, created_at, last_used_at FROM passkeys WHERE user_name = ?",
-                (user_name,),
-            ).fetchall()
-        return [self._stored_credential(row) for row in rows]
-
     def _credential_by_id(self, credential_id: bytes) -> Optional[StoredCredential]:
         with self._connection() as connection:
             row = connection.execute(
-                "SELECT credential_id, public_key, sign_count, user_name, slot_number, person_name, created_at, last_used_at FROM passkeys WHERE credential_id = ?",
+                "SELECT credential_id, public_key, sign_count, user_name, person_name, created_at, last_used_at FROM passkeys WHERE credential_id = ?",
                 (credential_id,),
             ).fetchone()
         return self._stored_credential(row) if row else None
@@ -323,8 +267,7 @@ class PasskeyService:
             public_key=bytes(row["public_key"]),
             sign_count=int(row["sign_count"]),
             user_name=str(row["user_name"]),
-            slot_number=int(row["slot_number"]) if row["slot_number"] is not None else 1,
-            person_name=str(row["person_name"]) if row["person_name"] is not None else "Authorized Researcher",
+            person_name=str(row["person_name"]) if row["person_name"] is not None else "Primary Researcher (Master Key)",
             created_at=str(row["created_at"]),
             last_used_at=str(row["last_used_at"]) if row["last_used_at"] is not None else None,
         )

@@ -104,71 +104,18 @@ def logout() -> Any:
 
 @api_bp.route("/auth/passkeys/status")
 def passkey_status() -> Any:
+    """Return status of the single authorized Master Fingerprint."""
     try:
         user_name = _require_authenticated_user()
     except PasskeyError as error:
         return jsonify({"error": str(error)}), 401
-    return jsonify({
-        "enrolled": _passkey_service().has_passkey(user_name),
-        "total_enrolled": _passkey_service().total_passkeys_count(),
-        "max_capacity": 3,
-    })
-
-
-@api_bp.route("/auth/passkeys/slots")
-def passkey_slots() -> Any:
-    """Return status of all 3 authorized researcher fingerprint slots."""
-    try:
-        _require_authenticated_user()
-    except PasskeyError as error:
-        return jsonify({"error": str(error)}), 401
-    slots = _passkey_service().get_slots_status()
-    total = _passkey_service().total_passkeys_count()
-    return jsonify({
-        "slots": slots,
-        "total_enrolled": total,
-        "max_capacity": 3,
-        "step_up_required": total > 0,
-        "step_up_authorized": bool(session.get("passkey_enrollment_authorized")),
-    })
-
-
-@api_bp.route("/auth/passkeys/authorize-enrollment", methods=["POST"])
-def authorize_enrollment() -> Any:
-    """Verify an existing authorized person's fingerprint before allowing a new person to enroll."""
-    try:
-        _require_authenticated_user()
-        credential = request.get_json(silent=True)
-        if not isinstance(credential, dict):
-            raise PasskeyError("Biometric authorization assertion is missing.")
-        result = _passkey_service().verify_authentication(
-            credential,
-            _consume_challenge("authentication"),
-            _request_origin(),
-            _request_rp_id(),
-        )
-        session["passkey_enrollment_authorized"] = True
-        return jsonify({
-            "authorized": True,
-            "authorized_by": result.get("person_name", "Authorized Researcher"),
-            "slot_number": result.get("slot_number", 1),
-        })
-    except PasskeyError as error:
-        return jsonify({"error": str(error)}), 401
-    except Exception:
-        logger.exception("Step-up enrollment authorization failed")
-        return jsonify({"error": "Biometric authorization failed. Only an authorized researcher can approve new enrollments."}), 401
+    return jsonify(_passkey_service().get_master_status())
 
 
 @api_bp.route("/auth/passkeys/registration/options", methods=["POST"])
 def passkey_registration_options() -> Any:
     try:
         user_name = _require_authenticated_user()
-        total = _passkey_service().total_passkeys_count()
-        # If at least 1 person is enrolled, enforce that an authorized fingerprint scan was performed
-        if total > 0 and not session.get("passkey_enrollment_authorized"):
-            raise PasskeyError("Biometric authorization from an enrolled researcher is required before adding another fingerprint.")
-
         return jsonify(
             _passkey_service().registration_options(
                 user_name, _new_challenge("registration"), _request_rp_id()
@@ -184,8 +131,7 @@ def passkey_registration_verify() -> Any:
         user_name = _require_authenticated_user()
         payload = request.get_json(silent=True) or {}
         credential = payload.get("credential") if "credential" in payload else payload
-        person_name = payload.get("person_name") or f"Researcher {_passkey_service().total_passkeys_count() + 1}"
-        slot_number = payload.get("slot_number")
+        person_name = payload.get("person_name") or "Primary Researcher (Master Key)"
 
         if not isinstance(credential, dict):
             raise PasskeyError("Passkey enrollment response is missing.")
@@ -197,15 +143,10 @@ def passkey_registration_verify() -> Any:
             _request_origin(),
             _request_rp_id(),
             person_name=person_name,
-            slot_number=slot_number,
         )
-        # Clear one-time enrollment authorization
-        session.pop("passkey_enrollment_authorized", None)
         return jsonify({
             "enrolled": True,
-            "slot": result["slot"],
             "person_name": result["person_name"],
-            "total_enrolled": result["total_enrolled"],
         })
     except PasskeyError as error:
         return jsonify({"error": str(error)}), 400
@@ -216,20 +157,16 @@ def passkey_registration_verify() -> Any:
 
 @api_bp.route("/auth/passkeys/delete", methods=["POST"])
 def passkey_delete() -> Any:
-    """Delete a registered passkey slot."""
+    """Delete the registered master passkey."""
     try:
         _require_authenticated_user()
-        payload = request.get_json(silent=True) or {}
-        credential_id = payload.get("credential_id")
-        if not credential_id:
-            raise PasskeyError("Credential ID required to remove slot.")
-        _passkey_service().delete_passkey(credential_id)
-        return jsonify({"success": True, "total_enrolled": _passkey_service().total_passkeys_count()})
+        _passkey_service().delete_passkey()
+        return jsonify({"success": True, "enrolled": False})
     except PasskeyError as error:
         return jsonify({"error": str(error)}), 400
     except Exception:
         logger.exception("Passkey deletion failed")
-        return jsonify({"error": "Failed to delete passkey slot."}), 400
+        return jsonify({"error": "Failed to revoke master fingerprint."}), 400
 
 
 @api_bp.route("/auth/passkeys/authentication/options", methods=["POST"])
@@ -259,7 +196,6 @@ def passkey_authentication_verify() -> Any:
             "authenticated": True,
             "user": result["user_name"],
             "person_name": result["person_name"],
-            "slot_number": result["slot_number"],
         })
     except PasskeyError as error:
         return jsonify({"error": str(error)}), 401
