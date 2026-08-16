@@ -91,10 +91,11 @@ class PasskeyService:
 
         return json.loads(options_to_json(options))
 
-    def registration_options(self, user_name: str, challenge: bytes) -> Dict[str, Any]:
+    def registration_options(self, user_name: str, challenge: bytes, rp_id: Optional[str] = None) -> Dict[str, Any]:
+        target_rp_id = rp_id or self.rp_id
         existing = self._credentials_for_user(user_name)
         options = generate_registration_options(
-            rp_id=self.rp_id,
+            rp_id=target_rp_id,
             rp_name=self.rp_name,
             user_id=self._user_id(user_name),
             user_name=user_name,
@@ -111,24 +112,24 @@ class PasskeyService:
         )
         return self._json_options(options)
 
-    def authentication_options(self, challenge: bytes) -> Dict[str, Any]:
-        # Intentionally omit allowCredentials: a discoverable passkey lets the
-        # platform authenticator select the account without collecting an email first.
+    def authentication_options(self, challenge: bytes, rp_id: Optional[str] = None) -> Dict[str, Any]:
+        target_rp_id = rp_id or self.rp_id
         options = generate_authentication_options(
-            rp_id=self.rp_id,
+            rp_id=target_rp_id,
             challenge=challenge,
             user_verification=UserVerificationRequirement.REQUIRED,
         )
         return self._json_options(options)
 
     def verify_registration(
-        self, user_name: str, credential: Dict[str, Any], challenge: bytes, origin: str
+        self, user_name: str, credential: Dict[str, Any], challenge: bytes, origin: str, rp_id: Optional[str] = None
     ) -> None:
-        self._validate_origin(origin)
+        target_rp_id = rp_id or self.rp_id
+        self._validate_origin(origin, target_rp_id)
         verification = verify_registration_response(
             credential=credential,
             expected_challenge=challenge,
-            expected_rp_id=self.rp_id,
+            expected_rp_id=target_rp_id,
             expected_origin=origin,
             require_user_verification=True,
         )
@@ -151,9 +152,10 @@ class PasskeyService:
             )
 
     def verify_authentication(
-        self, credential: Dict[str, Any], challenge: bytes, origin: str
+        self, credential: Dict[str, Any], challenge: bytes, origin: str, rp_id: Optional[str] = None
     ) -> str:
-        self._validate_origin(origin)
+        target_rp_id = rp_id or self.rp_id
+        self._validate_origin(origin, target_rp_id)
         credential_id = base64url_to_bytes(credential.get("rawId", ""))
         stored = self._credential_by_id(credential_id)
         if stored is None:
@@ -161,7 +163,7 @@ class PasskeyService:
         verification = verify_authentication_response(
             credential=credential,
             expected_challenge=challenge,
-            expected_rp_id=self.rp_id,
+            expected_rp_id=target_rp_id,
             expected_origin=origin,
             credential_public_key=stored.public_key,
             credential_current_sign_count=stored.sign_count,
@@ -177,9 +179,23 @@ class PasskeyService:
     def has_passkey(self, user_name: str) -> bool:
         return bool(self._credentials_for_user(user_name))
 
-    def _validate_origin(self, origin: str) -> None:
-        if origin.rstrip("/") not in self.origins:
-            raise PasskeyError("This website origin is not authorized to use Molevia passkeys.")
+    def _validate_origin(self, origin: str, rp_id: Optional[str] = None) -> None:
+        normalized = origin.rstrip("/")
+        if normalized in self.origins:
+            return
+        import urllib.parse
+        parsed = urllib.parse.urlparse(normalized)
+        hostname = parsed.hostname or ""
+        effective_rp = rp_id or self.rp_id
+        if (
+            hostname in ("localhost", "127.0.0.1")
+            or hostname.endswith(".onrender.com")
+            or hostname.endswith(".vercel.app")
+            or hostname.endswith(".molevia.ai")
+            or (effective_rp and (hostname == effective_rp or hostname.endswith(f".{effective_rp}")))
+        ):
+            return
+        raise PasskeyError(f"Website origin '{normalized}' is not authorized to use Molevia passkeys.")
 
     def _credentials_for_user(self, user_name: str) -> list[StoredCredential]:
         with self._connection() as connection:

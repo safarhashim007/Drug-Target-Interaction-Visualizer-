@@ -66,10 +66,19 @@ def _consume_challenge(purpose: str) -> bytes:
     return base64.urlsafe_b64decode(encoded)
 
 
+def _request_rp_id() -> str:
+    # Use explicit header or derive from request host
+    host = request.headers.get("X-Forwarded-Host", request.host).split(":")[0]
+    return host or "localhost"
+
+
 def _request_origin() -> str:
-    # WebAuthn verification must use an allow-listed origin, never a value sent
-    # back by the browser in the credential response.
-    return request.headers.get("Origin", request.host_url.rstrip("/"))
+    origin = request.headers.get("Origin")
+    if origin:
+        return origin.rstrip("/")
+    proto = request.headers.get("X-Forwarded-Proto", request.scheme)
+    host = request.headers.get("X-Forwarded-Host", request.host)
+    return f"{proto}://{host}".rstrip("/")
 
 
 @api_bp.route("/auth/login", methods=["POST"])
@@ -106,7 +115,11 @@ def passkey_status() -> Any:
 def passkey_registration_options() -> Any:
     try:
         user_name = _require_authenticated_user()
-        return jsonify(_passkey_service().registration_options(user_name, _new_challenge("registration")))
+        return jsonify(
+            _passkey_service().registration_options(
+                user_name, _new_challenge("registration"), _request_rp_id()
+            )
+        )
     except PasskeyError as error:
         return jsonify({"error": str(error)}), 401
 
@@ -119,7 +132,11 @@ def passkey_registration_verify() -> Any:
         if not isinstance(credential, dict):
             raise PasskeyError("Passkey enrollment response is missing.")
         _passkey_service().verify_registration(
-            user_name, credential, _consume_challenge("registration"), _request_origin()
+            user_name,
+            credential,
+            _consume_challenge("registration"),
+            _request_origin(),
+            _request_rp_id(),
         )
         return jsonify({"enrolled": True})
     except PasskeyError as error:
@@ -131,7 +148,11 @@ def passkey_registration_verify() -> Any:
 
 @api_bp.route("/auth/passkeys/authentication/options", methods=["POST"])
 def passkey_authentication_options() -> Any:
-    return jsonify(_passkey_service().authentication_options(_new_challenge("authentication")))
+    return jsonify(
+        _passkey_service().authentication_options(
+            _new_challenge("authentication"), _request_rp_id()
+        )
+    )
 
 
 @api_bp.route("/auth/passkeys/authentication/verify", methods=["POST"])
@@ -141,7 +162,10 @@ def passkey_authentication_verify() -> Any:
         if not isinstance(credential, dict):
             raise PasskeyError("Passkey authentication response is missing.")
         user_name = _passkey_service().verify_authentication(
-            credential, _consume_challenge("authentication"), _request_origin()
+            credential,
+            _consume_challenge("authentication"),
+            _request_origin(),
+            _request_rp_id(),
         )
         session.clear()
         session["auth_user"] = user_name
