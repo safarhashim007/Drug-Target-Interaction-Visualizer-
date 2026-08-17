@@ -398,6 +398,7 @@ def analyze() -> Any:
     from intelligence import calculate_miis
     
     target_symbol = (data.get("target_symbol") or data.get("target") or "EGFR").strip().upper()
+    scoring_version = (data.get("scoring_version") or "MIIS-1.1").strip()
     druglikeness_eval = evaluate_drug_likeness(mol)
     miis_res = calculate_miis(
         descriptors=descriptors,
@@ -405,6 +406,7 @@ def analyze() -> Any:
         target_symbol=target_symbol,
         compound_smiles=canonical_smiles,
         compound_name=compound_name,
+        version=scoring_version,
     )
 
     result: Dict[str, Any] = {

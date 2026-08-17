@@ -7,6 +7,7 @@ export interface ScoreCalculationRequest {
   name?: string;
   target?: string;
   target_symbol?: string;
+  scoring_version?: string;
   analysis_results?: any;
   affinity_data?: any;
   docking_data?: any;
@@ -17,6 +18,7 @@ export interface ScoreCalculationRequest {
 
 export interface PrioritizeRequest {
   target?: string;
+  scoring_version?: string;
   candidates: Array<{
     name?: string;
     smiles: string;
@@ -31,7 +33,10 @@ export interface PrioritizeRequest {
 export const calculateMIISScore = async (
   payload: ScoreCalculationRequest
 ): Promise<MIISScoreData> => {
-  return apiClient.post('/intelligence/score', payload);
+  return apiClient.post('/intelligence/score', {
+    scoring_version: 'MIIS-1.1',
+    ...payload,
+  });
 };
 
 /**
@@ -40,5 +45,8 @@ export const calculateMIISScore = async (
 export const prioritizeCandidates = async (
   payload: PrioritizeRequest
 ): Promise<PrioritizationResponse> => {
-  return apiClient.post('/intelligence/prioritize', payload);
+  return apiClient.post('/intelligence/prioritize', {
+    scoring_version: 'MIIS-1.1',
+    ...payload,
+  });
 };
