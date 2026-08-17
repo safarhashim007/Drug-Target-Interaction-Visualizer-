@@ -1,0 +1,26 @@
+compound_id,compound_name,smiles,target_id,target_symbol,target_name,experimental_value,experimental_type,experimental_unit,normalized_affinity,bioactivity_class,source
+CHEMBL28,Gefitinib,COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1,P00533,EGFR,Epidermal Growth Factor Receptor,0.4,IC50,nM,9.398,Active,ChEMBL (CHEMBL28)
+CHEMBL554,Erlotinib,C#Cc1cccc(Nc2ncnc3cc(OCCOC)c(OCCOC)cc23)c1,P00533,EGFR,Epidermal Growth Factor Receptor,2.0,IC50,nM,8.699,Active,ChEMBL (CHEMBL554)
+CHEMBL1173655,Afatinib,CN(C)CC=CC(=O)Nc1cc2ncnc(Nc3ccc(Cl)c(F)c3)c2cc1OC1CCOC1,P00533,EGFR,Epidermal Growth Factor Receptor,0.5,IC50,nM,9.301,Active,ChEMBL (CHEMBL1173655)
+CHEMBL3353410,Osimertinib,C=CC(=O)Nc1cc(N2CCN(C)CC2)ccc1Nc1nccc(-c2cn(C)c3ccccc23)n1,P00533,EGFR,Epidermal Growth Factor Receptor,12.0,IC50,nM,7.921,Active,ChEMBL (CHEMBL3353410)
+CHEMBL553,Lapatinib,CS(=O)(=O)CCNCc1ccc(-c2ccc3ncnc(Nc4ccc(OCc5cccc(F)c5)c(Cl)c4)c3c2)o1,P00533,EGFR,Epidermal Growth Factor Receptor,10.8,IC50,nM,7.967,Active,ChEMBL (CHEMBL553)
+CHEMBL112,Acetaminophen (EGFR Inactive),CC(=O)Nc1ccc(O)cc1,P00533,EGFR,Epidermal Growth Factor Receptor,150000.0,IC50,nM,3.824,Inactive,ChEMBL (CHEMBL112)
+CHEMBL113,Caffeine (EGFR Inactive),Cn1c(=O)c2c(ncn2C)n(C)c1=O,P00533,EGFR,Epidermal Growth Factor Receptor,250000.0,IC50,nM,3.602,Inactive,ChEMBL (CHEMBL113)
+CHEMBL118,Celecoxib,Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1,P35354,COX2,Prostaglandin G/H Synthase 2,40.0,IC50,nM,7.398,Active,ChEMBL (CHEMBL118)
+CHEMBL122,Rofecoxib,CC1=C(c2ccc(S(=O)(=O)c3ccccc3)cc2)C(=O)OC1,P35354,COX2,Prostaglandin G/H Synthase 2,26.0,IC50,nM,7.585,Active,ChEMBL (CHEMBL122)
+CHEMBL784,Valdecoxib,Cc1onc(-c2ccccc2)c1-c1ccc(S(N)(=O)=O)cc1,P35354,COX2,Prostaglandin G/H Synthase 2,5.0,IC50,nM,8.301,Active,ChEMBL (CHEMBL784)
+CHEMBL25,Aspirin (COX2 Moderate),CC(=O)Oc1ccccc1C(=O)O,P35354,COX2,Prostaglandin G/H Synthase 2,1600.0,IC50,nM,5.796,Moderate,ChEMBL (CHEMBL25)
+CHEMBL521,Ibuprofen (COX2 Moderate),CC(C)Cc1ccc(C(C)C(=O)O)cc1,P35354,COX2,Prostaglandin G/H Synthase 2,1490.0,IC50,nM,5.827,Moderate,ChEMBL (CHEMBL521)
+CHEMBL13,Atenolol (COX2 Inactive),CC(C)NCC(O)COc1ccc(CC(N)=O)cc1,P35354,COX2,Prostaglandin G/H Synthase 2,180000.0,IC50,nM,3.745,Inactive,ChEMBL (CHEMBL13)
+CHEMBL941,Imatinib,Cc1ccc(NC(=O)c2ccc(CN3CCN(C)CC3)cc2)cc1Nc1nccc(-c2cccnc2)n1,P00519,ABL1,Tyrosine-Protein Kinase ABL1,38.0,IC50,nM,7.42,Active,ChEMBL (CHEMBL941)
+CHEMBL1421,Dasatinib,Cc1nc(Nc2ncc(C(=O)Nc3c(C)cccc3Cl)s2)cc(N2CCN(CCO)CC2)n1,P00519,ABL1,Tyrosine-Protein Kinase ABL1,0.5,IC50,nM,9.301,Active,ChEMBL (CHEMBL1421)
+CHEMBL255863,Nilotinib,Cc1cn(-c2cc(NC(=O)c3ccc(C)c(Nc4nccc(-c5cccnc5)n4)c3)ccc2C)cn1,P00519,ABL1,Tyrosine-Protein Kinase ABL1,20.0,IC50,nM,7.699,Active,ChEMBL (CHEMBL255863)
+CHEMBL470875,Bosutinib,COCCOc1cc2ncnc(Nc3ccc(Cl)c(Cl)c3)c2cc1C#N,P00519,ABL1,Tyrosine-Protein Kinase ABL1,1.2,IC50,nM,8.921,Active,ChEMBL (CHEMBL470875)
+CHEMBL1229517,Vemurafenib,CCCS(=O)(=O)Nc1ccc(F)c(C(=O)c2c[nH]c3ncc(-c4ccc(Cl)cc4)cc23)c1F,P15056,BRAF,Serine/Threonine-Protein Kinase B-raf,31.0,IC50,nM,7.509,Active,ChEMBL (CHEMBL1229517)
+CHEMBL2029969,Dabrafenib,CC(C)(C)c1nc(-c2ccnc(N)n2)c(-c2ccc(F)c(NS(=O)(=O)c3c(F)cccc3F)c2F)s1,P15056,BRAF,Serine/Threonine-Protein Kinase B-raf,0.8,IC50,nM,9.097,Active,ChEMBL (CHEMBL2029969)
+CHEMBL41,Haloperidol,O=C(CCCN1CCC(O)(c2ccc(Cl)cc2)CC1)c1ccc(F)cc1,P14416,DRD2,Dopamine D2 Receptor,0.55,KI,nM,9.26,Active,BindingDB / ChEMBL41
+CHEMBL85,Risperidone,Cc1nc2n(c(=O)c1CCN1CCC(c3noc4cc(F)ccc34)CC1)CCCC2,P14416,DRD2,Dopamine D2 Receptor,3.1,KI,nM,8.509,Active,BindingDB / ChEMBL85
+CHEMBL42,Clozapine,CN1CCN(C2=Nc3ccccc3Nc3ccc(Cl)cc32)CC1,P14416,DRD2,Dopamine D2 Receptor,160.0,KI,nM,6.796,Moderate,BindingDB / ChEMBL42
+CHEMBL1115,Aripiprazole,O=C1CCc2ccc(OCCCCN3CCN(c4cccc(Cl)c4Cl)CC3)cc2N1,P14416,DRD2,Dopamine D2 Receptor,0.74,KI,nM,9.131,Active,BindingDB / ChEMBL1115
+CHEMBL3545110,Verubecestat,CC1(c2ccc(F)c(NC(=O)c3ccc(-c4noc5ccccc45)cn3)c2)CS(=O)(=O)N=C1N,P56817,BACE1,Beta-Secretase 1,2.2,IC50,nM,8.658,Active,ChEMBL (CHEMBL3545110)
+CHEMBL3989714,Atabecestat,COc1cnc(C(=O)Nc2cc(C3(C)CO3)ccc2F)cn1,P56817,BACE1,Beta-Secretase 1,3.5,IC50,nM,8.456,Active,ChEMBL (CHEMBL3989714)
