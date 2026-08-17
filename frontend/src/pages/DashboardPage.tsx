@@ -38,6 +38,9 @@ import {
   X,
 } from 'lucide-react';
 
+import { MoleviaIntelligencePanel } from '@/components/ui/MoleviaIntelligencePanel';
+import { CandidateComparisonModal } from '@/components/ui/CandidateComparisonModal';
+
 const TARGET_PRESETS = ['EGFR', 'TP53', 'DRD2', 'HER2', 'ACE2', 'BRAF', 'COX2'];
 
 export const DashboardPage: React.FC = () => {
@@ -67,6 +70,7 @@ export const DashboardPage: React.FC = () => {
   const [quickTargets, setQuickTargets] = useState<string[]>(['EGFR', 'TP53', 'DRD2', 'HER2', 'ACE2', 'BRAF', 'COX2']);
   const [isAddingTarget, setIsAddingTarget] = useState(false);
   const [customTargetVal, setCustomTargetVal] = useState('');
+  const [isComparisonOpen, setIsComparisonOpen] = useState(false);
 
   const handleAddTarget = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -296,6 +300,14 @@ export const DashboardPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* ── 1.5. Molevia Intelligence (MIIS) Panel ── */}
+      {analysisResult && analysisResult.miis && (
+        <MoleviaIntelligencePanel
+          miis={analysisResult.miis}
+          onOpenComparison={() => setIsComparisonOpen(true)}
+        />
+      )}
 
       {/* ── 2. Main 3-Column Visualizer Section ── */}
       {analysisResult && (
@@ -858,6 +870,24 @@ export const DashboardPage: React.FC = () => {
           </section>
         </div>
       )}
+
+      {/* Candidate Comparison & Prioritization Modal */}
+      <CandidateComparisonModal
+        isOpen={isComparisonOpen}
+        onClose={() => setIsComparisonOpen(false)}
+        targetSymbol={targetInput || 'EGFR'}
+        initialCandidates={
+          analysisResult
+            ? [
+                {
+                  name: `${compoundDisplayName} (Active Analysis)`,
+                  smiles: analysisResult.smiles,
+                  analysis_results: analysisResult,
+                },
+              ]
+            : undefined
+        }
+      />
     </div>
   );
 };

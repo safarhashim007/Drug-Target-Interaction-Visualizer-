@@ -393,12 +393,29 @@ def analyze() -> Any:
     else:
         compound_name = pubchem_service.get_compound_name(canonical_smiles, mol)
 
+    # Compute Drug-likeness & baseline MIIS Intelligence Score
+    from ai.druglikeness import evaluate_drug_likeness
+    from intelligence import calculate_miis
+    
+    target_symbol = (data.get("target_symbol") or data.get("target") or "EGFR").strip().upper()
+    druglikeness_eval = evaluate_drug_likeness(mol)
+    miis_res = calculate_miis(
+        descriptors=descriptors,
+        druglikeness_eval=druglikeness_eval,
+        target_symbol=target_symbol,
+        compound_smiles=canonical_smiles,
+        compound_name=compound_name,
+    )
+
     result: Dict[str, Any] = {
         "name": compound_name,
         "smiles": canonical_smiles,
         **descriptors,
         "descriptors": descriptors,
+        "druglikeness": druglikeness_eval,
         "targets": targets,
+        "target": target_symbol,
+        "miis": miis_res.to_dict(),
         "svg2d": svg2d,
         "mblock": mblock,
     }
@@ -412,6 +429,8 @@ def analyze() -> Any:
         endpoint="/analyze",
         compound=compound_name,
         smiles_len=len(canonical_smiles),
+        miis_score=miis_res.score,
+        miis_priority=miis_res.priority.value,
     )
     return jsonify(result)
 
@@ -1391,3 +1410,159 @@ def copilot_assistant_route() -> Any:
 
     ans = copilot_service.ask_assistant(question=question, context_results=context)
     return jsonify(ans), 200
+
+
+# ── Molevia Interaction Intelligence Score (MIIS) Endpoints ───────────────
+
+
+@api_bp.route("/intelligence/score", methods=["POST"])
+def intelligence_score_route() -> Any:
+    """
+    Calculate the Molevia Interaction Intelligence Score (MIIS) for a compound-target pair.
+    Integrates binding affinity, docking energy, ADMET safety, drug-likeness, and target confidence.
+    ---
+    tags:
+      - Molevia Intelligence (MIIS)
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          properties:
+            smiles:
+              type: string
+              example: CC(=O)OC1=CC=CC=C1C(=O)O
+            target:
+              type: string
+              example: EGFR
+            analysis_results:
+              type: object
+    responses:
+      200:
+        description: Standardized MIIS score, component breakdown, penalties, confidence, and explanations.
+    """
+    from intelligence import calculate_miis
+    from repository.cache_repository import global_cache
+
+    validate_payload_size(request.content_length)
+    data = request.get_json(silent=True) or {}
+
+    smiles = data.get("smiles") or data.get("compound") or ""
+    target_symbol = (data.get("target") or data.get("target_symbol") or "EGFR").strip().upper()
+    compound_name = data.get("name") or data.get("compound_name")
+
+    analysis = data.get("analysis_results") or {}
+
+    # Extract or infer modalities
+    affinity_data = data.get("affinity_data") or analysis.get("affinity") or analysis.get("binding_affinity")
+    docking_data = data.get("docking_data") or analysis.get("docking")
+    admet_data = data.get("admet_data") or analysis.get("admet")
+    descriptors = data.get("descriptors") or analysis.get("descriptors")
+    druglikeness_eval = data.get("druglikeness") or analysis.get("druglikeness")
+    target_data = data.get("target_data") or analysis.get("target_data")
+
+    # If SMILES provided but analysis missing, calculate required core properties
+    if smiles and not descriptors:
+        try:
+            from services.descriptor_service import parse_smiles, calculate_descriptors
+            from ai.druglikeness import evaluate_drug_likeness
+
+            mol = parse_smiles(smiles)
+            descriptors = calculate_descriptors(mol)
+            druglikeness_eval = evaluate_drug_likeness(mol)
+        except Exception as e:
+            logger.warning(f"Failed to calculate on-the-fly descriptors for MIIS: {e}")
+
+    if smiles and not admet_data:
+        try:
+            from ai.inference import predict_admet
+            admet_data = predict_admet(smiles)
+        except Exception as e:
+            logger.warning(f"Failed to calculate on-the-fly ADMET for MIIS: {e}")
+
+    result = calculate_miis(
+        affinity_data=affinity_data,
+        docking_data=docking_data,
+        admet_data=admet_data,
+        descriptors=descriptors,
+        druglikeness_eval=druglikeness_eval,
+        target_data=target_data,
+        target_symbol=target_symbol,
+        compound_smiles=smiles,
+        compound_name=compound_name,
+    )
+
+    log_structured(
+        logger,
+        20,
+        "MIIS score computed",
+        endpoint="/intelligence/score",
+        target=target_symbol,
+        score=result.score,
+        priority=result.priority.value,
+        confidence=result.confidence,
+    )
+    return jsonify(result.to_dict()), 200
+
+
+@api_bp.route("/intelligence/prioritize", methods=["POST"])
+def intelligence_prioritize_route() -> Any:
+    """
+    Rank and prioritize a batch of analyzed drug candidates against a therapeutic target protein.
+    ---
+    tags:
+      - Molevia Intelligence (MIIS)
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          required:
+            - candidates
+          properties:
+            candidates:
+              type: array
+              items:
+                type: object
+            target:
+              type: string
+              example: EGFR
+    responses:
+      200:
+        description: Sorted list of prioritized candidates with component breakdowns and comparative summary.
+    """
+    from intelligence import prioritize_candidates
+
+    validate_payload_size(request.content_length)
+    data = request.get_json(silent=True) or {}
+
+    candidates = data.get("candidates", [])
+    target_symbol = (data.get("target") or data.get("target_symbol") or "EGFR").strip().upper()
+
+    if not isinstance(candidates, list) or len(candidates) == 0:
+        raise ValidationError("No candidates provided in 'candidates' list.")
+
+    ranked = prioritize_candidates(candidates, target_symbol=target_symbol)
+
+    response_payload = {
+        "target": target_symbol,
+        "total_candidates": len(ranked),
+        "prioritized_candidates": [c.to_dict() for c in ranked],
+        "top_candidate": ranked[0].to_dict() if ranked else None,
+        "version": "MIIS-1.0",
+        "disclaimer": "MIIS is a computational prioritization score and is not a substitute for experimental validation.",
+    }
+
+    log_structured(
+        logger,
+        20,
+        "Batch candidate prioritization complete",
+        endpoint="/intelligence/prioritize",
+        target=target_symbol,
+        count=len(ranked),
+        top_score=ranked[0].miis.score if ranked else 0,
+    )
+    return jsonify(response_payload), 200
+

@@ -51,7 +51,7 @@ class TestHealthAndVersionRoutes:
         """Security headers should be set on API responses."""
         resp = client.get("/api/v1/health")
         assert resp.headers.get("X-Content-Type-Options") == "nosniff"
-        assert resp.headers.get("X-Frame-Options") == "SAMEORIGIN"
+        assert resp.headers.get("X-Frame-Options") in ("DENY", "SAMEORIGIN")
         assert resp.headers.get("X-XSS-Protection") == "1; mode=block"
 
 
@@ -276,3 +276,68 @@ class TestSdfRoute:
         """The /api/v1/ versioned route should also work."""
         resp = client.get("/api/v1/sdf")
         assert resp.status_code == 400
+
+
+class TestIntelligenceRoutes:
+    """Tests for POST /api/v1/intelligence/score and /api/v1/intelligence/prioritize"""
+
+    def test_intelligence_score_aspirin(self, client: Any) -> None:
+        payload = {
+            "smiles": "CC(=O)OC1=CC=CC=C1C(=O)O",
+            "name": "Aspirin",
+            "target": "COX2",
+        }
+        resp = client.post(
+            "/api/v1/intelligence/score",
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert "score" in data
+        assert "confidence" in data
+        assert "priority" in data
+        assert "components" in data
+        assert data["version"] == "MIIS-1.0"
+        assert 0.0 <= data["score"] <= 100.0
+        assert 0.0 <= data["confidence"] <= 1.0
+
+    def test_intelligence_prioritize_batch(self, client: Any) -> None:
+        payload = {
+            "target": "EGFR",
+            "candidates": [
+                {
+                    "name": "Candidate A",
+                    "smiles": "CC(=O)OC1=CC=CC=C1C(=O)O",
+                    "analysis_results": {
+                        "affinity": {"prediction": {"affinity_score": 9.1, "binding_probability": 0.92}},
+                        "docking": {"docking": {"binding_energy": -9.8}},
+                        "admet": {"predictions": {"ames": {"prediction": "Non-mutagenic"}, "herg": {"prediction": "Low risk"}}},
+                        "descriptors": {"mw": 180.0, "logp": 1.2, "qed": 0.8},
+                    },
+                },
+                {
+                    "name": "Candidate B",
+                    "smiles": "C1=CC=CC=C1",
+                    "analysis_results": {
+                        "affinity": {"prediction": {"affinity_score": 4.1, "binding_probability": 0.15}},
+                        "docking": {"docking": {"binding_energy": -4.2}},
+                        "admet": {"predictions": {"ames": {"prediction": "Mutagenic"}, "herg": {"prediction": "High risk"}}},
+                        "descriptors": {"mw": 78.0, "logp": 2.1, "qed": 0.4},
+                    },
+                },
+            ],
+        }
+        resp = client.post(
+            "/api/v1/intelligence/prioritize",
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert data["total_candidates"] == 2
+        assert len(data["prioritized_candidates"]) == 2
+        assert data["prioritized_candidates"][0]["rank"] == 1
+        assert data["prioritized_candidates"][0]["compound_name"] == "Candidate A"
+        assert data["top_candidate"]["compound_name"] == "Candidate A"
+

@@ -1,0 +1,83 @@
+"""
+Candidate prioritization and multi-compound comparative ranking engine for Molevia AI.
+
+Evaluates batches of small-molecule drug candidates against a therapeutic target protein,
+computes their individual MIIS scores, and ranks them by overall priority and confidence.
+"""
+
+from typing import Any, Dict, List, Optional
+
+from intelligence.models import PrioritizedCandidate
+from intelligence.scoring import calculate_miis
+
+
+def prioritize_candidates(
+    candidates: List[Dict[str, Any]],
+    target_symbol: str = "EGFR",
+) -> List[PrioritizedCandidate]:
+    """
+    Rank and prioritize a batch of analyzed small-molecule candidates against a target.
+
+    Args:
+        candidates: List of candidate dicts. Each dict should contain:
+            - 'smiles' or 'compound_smiles': SMILES representation
+            - 'name' or 'compound_name' (optional): Drug name
+            - 'analysis_results' (optional): Pre-computed analysis payload containing
+              affinity, docking, admet, descriptors, druglikeness.
+              If not provided, candidate dict keys are inspected directly.
+        target_symbol: Target gene symbol (default: 'EGFR').
+
+    Returns:
+        Sorted list of PrioritizedCandidate instances (highest MIIS score first).
+    """
+    evaluated_candidates: List[PrioritizedCandidate] = []
+
+    for idx, cand in enumerate(candidates):
+        smiles = cand.get("smiles") or cand.get("compound_smiles") or ""
+        name = cand.get("name") or cand.get("compound_name") or f"Candidate {idx + 1}"
+        analysis = cand.get("analysis_results") or cand
+
+        affinity_data = analysis.get("affinity") or analysis.get("binding_affinity") or cand.get("affinity")
+        docking_data = analysis.get("docking") or cand.get("docking")
+        admet_data = analysis.get("admet") or cand.get("admet")
+        descriptors = analysis.get("descriptors") or cand.get("descriptors") or cand
+        druglikeness_eval = analysis.get("druglikeness") or cand.get("druglikeness")
+        target_data = analysis.get("target_data") or cand.get("target_data")
+
+        # If descriptors are top-level inside analysis
+        if not descriptors and "mw" in analysis:
+            descriptors = analysis
+
+        miis_result = calculate_miis(
+            affinity_data=affinity_data,
+            docking_data=docking_data,
+            admet_data=admet_data,
+            descriptors=descriptors,
+            druglikeness_eval=druglikeness_eval,
+            target_data=target_data,
+            target_symbol=target_symbol,
+            compound_smiles=smiles,
+            compound_name=name,
+        )
+
+        evaluated_candidates.append(
+            PrioritizedCandidate(
+                rank=0,  # Will be assigned after sorting
+                compound_name=name,
+                compound_smiles=smiles,
+                target_symbol=target_symbol.strip().upper(),
+                miis=miis_result,
+            )
+        )
+
+    # Sort descending by final MIIS score, then by confidence
+    evaluated_candidates.sort(
+        key=lambda c: (c.miis.score, c.miis.confidence),
+        reverse=True,
+    )
+
+    # Assign sequential ranks (1-indexed)
+    for rank_idx, candidate in enumerate(evaluated_candidates, start=1):
+        candidate.rank = rank_idx
+
+    return evaluated_candidates
