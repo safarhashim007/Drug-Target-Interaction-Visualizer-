@@ -22,8 +22,6 @@ import { SettingsPage } from '@/pages/SettingsPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 
-import { SplashScreen } from '@/components/ui/SplashScreen';
-
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -45,16 +43,8 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 };
 
 export const App: React.FC = () => {
-  const [showSplash, setShowSplash] = React.useState(true);
-
   return (
     <QueryClientProvider client={queryClient}>
-      {showSplash && (
-        <SplashScreen
-          durationMs={2100}
-          onComplete={() => setShowSplash(false)}
-        />
-      )}
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
