@@ -37,6 +37,11 @@ export interface MIISScoreData {
   compound_smiles?: string;
   compound_name?: string;
   target_symbol?: string;
+  target_class?: string;
+  engagement_gate_passed?: boolean;
+  engagement_score?: number;
+  quality_score?: number;
+  gating_factor?: number;
   disclaimer: string;
 }
 

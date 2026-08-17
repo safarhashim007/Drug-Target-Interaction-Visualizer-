@@ -113,13 +113,29 @@ export const MoleviaIntelligencePanel: React.FC<MoleviaIntelligencePanelProps> =
             <Sparkles className="w-6 h-6 stroke-[2.2]" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-base font-black text-gray-900 tracking-tight uppercase">
                 Molevia Intelligence
               </h2>
               <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold font-mono border border-emerald-200">
                 {miis.version}
               </span>
+              {miis.target_class && (
+                <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold font-mono border border-blue-200">
+                  {miis.target_class}
+                </span>
+              )}
+              {miis.engagement_gate_passed !== undefined && (
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold font-mono border ${
+                    miis.engagement_gate_passed
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-amber-50 text-amber-700 border-amber-200'
+                  }`}
+                >
+                  {miis.engagement_gate_passed ? 'Gate: Passed' : 'Gate: Gated'}
+                </span>
+              )}
             </div>
             <p className="text-xs text-gray-500">
               Molevia Interaction Intelligence Score (MIIS) — Multi-modal candidate prioritization
@@ -162,11 +178,21 @@ export const MoleviaIntelligencePanel: React.FC<MoleviaIntelligencePanelProps> =
             <span className="text-base font-bold text-gray-400">/ 100</span>
           </div>
 
-          <div className="flex items-center justify-between text-xs pt-2 border-t border-gray-100">
-            <span className="text-gray-500 font-medium">Evidentiary Confidence:</span>
-            <span className="font-mono font-bold text-emerald-700">
-              {Math.round(miis.confidence * 100)}%
-            </span>
+          <div className="space-y-1 pt-2 border-t border-gray-100 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-gray-500 font-medium">Confidence ($C$):</span>
+              <span className="font-mono font-bold text-emerald-700">
+                {Math.round(miis.confidence * 100)}%
+              </span>
+            </div>
+            {miis.engagement_score !== undefined && (
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-gray-400">Target Evidence ($S_{'{eng}'}$):</span>
+                <span className="font-mono font-semibold text-gray-700">
+                  {miis.engagement_score.toFixed(1)}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 

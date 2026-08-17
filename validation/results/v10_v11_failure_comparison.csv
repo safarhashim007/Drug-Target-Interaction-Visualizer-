@@ -1,0 +1,6 @@
+compound,target,experimental_affinity,miis_v10,miis_v11,score_change,v11_target_evidence,v11_gate,v11_confidence,interpretation
+Acetaminophen (EGFR Inactive),EGFR,3.824,76.91,78.56,1.65,70.25,PASSED,0.881,Persistent false positive: score changed by +1.6.
+Caffeine (EGFR Inactive),EGFR,3.602,70.17,69.98,-0.19,58.65,PASSED,0.894,Resolved false positive: score reduced by 0.2 via engagement gate failure.
+Atenolol (COX2 Inactive),COX2,3.745,76.36,79.6,3.24,67.88,PASSED,0.849,Persistent false positive: score changed by +3.2.
+Lapatinib,EGFR,7.967,54.33,60.48,6.15,44.94,PASSED,0.769,"Resolved false negative: high affinity recognized (score 60.5, gate PASSED)."
+Dabrafenib,BRAF,9.097,62.38,67.91,5.53,57.67,PASSED,0.885,"Resolved false negative: high affinity recognized (score 67.9, gate PASSED)."
