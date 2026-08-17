@@ -80,14 +80,13 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  // Generate Apple-like radiating concentric particle dots (scaled for 100vh fit)
+  // Generate Apple-like radiating animated multi-orbit particle dots
   const renderDotHalo = () => {
-    const dots: React.ReactNode[] = [];
     const rings = [
-      { radius: 30, count: 20, size: 2.8 },
-      { radius: 42, count: 26, size: 3.2 },
-      { radius: 54, count: 32, size: 3.5 },
-      { radius: 66, count: 38, size: 2.8 },
+      { radius: 30, count: 20, size: 2.8, orbitClass: 'animate-orbit-1' },
+      { radius: 42, count: 26, size: 3.2, orbitClass: 'animate-orbit-2' },
+      { radius: 54, count: 32, size: 3.5, orbitClass: 'animate-orbit-3' },
+      { radius: 66, count: 38, size: 2.8, orbitClass: 'animate-orbit-4' },
     ];
 
     const colors = [
@@ -100,33 +99,41 @@ export const LoginPage: React.FC = () => {
       '#10b981',
     ];
 
-    let dotIdx = 0;
-    rings.forEach((ring, ringIdx) => {
+    return rings.map((ring, ringIdx) => {
+      const ringDots: React.ReactNode[] = [];
       for (let i = 0; i < ring.count; i++) {
         const angle = (i / ring.count) * 2 * Math.PI;
         const x = Math.cos(angle) * ring.radius;
         const y = Math.sin(angle) * ring.radius;
         const color = colors[(i + ringIdx * 3) % colors.length];
+        const delay = ((i / ring.count) * 2.5 + ringIdx * 0.4).toFixed(2);
 
-        dots.push(
+        ringDots.push(
           <span
-            key={`dot-${dotIdx++}`}
-            className="absolute rounded-full pointer-events-none"
+            key={`dot-${ringIdx}-${i}`}
+            className="absolute rounded-full pointer-events-none animate-particle-pulse"
             style={{
               width: `${ring.size}px`,
               height: `${ring.size}px`,
               backgroundColor: color,
               left: `calc(50% + ${x}px - ${ring.size / 2}px)`,
               top: `calc(50% + ${y}px - ${ring.size / 2}px)`,
-              opacity: ringIdx === 3 ? 0.6 : 0.9,
-              boxShadow: `0 0 4px ${color}50`,
+              boxShadow: `0 0 6px ${color}90`,
+              animationDelay: `${delay}s`,
             }}
           />
         );
       }
-    });
 
-    return dots;
+      return (
+        <div
+          key={`ring-${ringIdx}`}
+          className={`absolute inset-0 flex items-center justify-center pointer-events-none ${ring.orbitClass}`}
+        >
+          {ringDots}
+        </div>
+      );
+    });
   };
 
   return (
@@ -152,13 +159,16 @@ export const LoginPage: React.FC = () => {
       <main className="flex-1 flex items-center justify-center px-4 py-1 shrink-0 z-10">
         <div className="w-full max-w-[390px] bg-white rounded-3xl border border-black/[0.06] shadow-[0_12px_40px_rgba(0,0,0,0.06)] p-6 sm:p-7 space-y-4">
           
-          {/* Apple-style Radiant Dot Ring Graphic */}
+          {/* Apple-style Radiant Animated Dot Ring Graphic */}
           <div className="relative w-36 h-36 mx-auto flex items-center justify-center">
-            {/* Halo Dots */}
+            {/* Ambient Multi-Color Glowing Aura */}
+            <div className="absolute inset-2 rounded-full bg-gradient-to-tr from-emerald-400/20 via-teal-400/15 to-purple-400/15 blur-xl animate-halo-glow pointer-events-none" />
+
+            {/* Layered Orbiting Animated Particle Halo */}
             {renderDotHalo()}
 
-            {/* Central Flask Logo */}
-            <div className="w-11 h-11 rounded-full bg-white shadow-[0_3px_14px_rgba(0,0,0,0.08)] border border-gray-100 flex items-center justify-center relative z-10">
+            {/* Central Molecule Logo with Floating Micro-Animation */}
+            <div className="w-11 h-11 rounded-full bg-white shadow-[0_4px_16px_rgba(0,0,0,0.09)] border border-gray-100/90 flex items-center justify-center relative z-10 animate-float-emblem">
               <FlaskConical className="w-5 h-5 text-gray-900 stroke-[2.2]" />
             </div>
           </div>
