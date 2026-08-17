@@ -8,6 +8,12 @@ Versions:
 Author: Molevia AI Molecular Intelligence Laboratory
 """
 
+from intelligence.decision_engine import (
+    DecisionAction,
+    DecisionStatus,
+    ScientificDecision,
+    generate_scientific_decision,
+)
 from intelligence.models import (
     CandidatePriority,
     ComponentScore,
@@ -40,6 +46,10 @@ from intelligence.target_profiles import (
 __all__ = [
     "calculate_miis",
     "prioritize_candidates",
+    "generate_scientific_decision",
+    "ScientificDecision",
+    "DecisionAction",
+    "DecisionStatus",
     "MIISScoreResult",
     "PrioritizedCandidate",
     "CandidatePriority",

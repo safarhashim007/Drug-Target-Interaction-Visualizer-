@@ -18,6 +18,7 @@ from intelligence.evidence_fusion import (
     fuse_hierarchical_evidence,
 )
 from intelligence.explanations import generate_explanations
+from intelligence.decision_engine import generate_scientific_decision
 from intelligence.models import (
     CandidatePriority,
     ComponentScore,
@@ -184,6 +185,16 @@ def _calculate_miis_v1_0(
         components, penalties, final_score, confidence, target_symbol_clean
     )
 
+    # 9. Formulate Scientific Decision
+    decision = generate_scientific_decision(
+        score=round(final_score, 2),
+        confidence=round(confidence, 3),
+        components=components,
+        penalties=penalties,
+        target_symbol=target_symbol_clean,
+        compound_name=compound_name,
+    )
+
     return MIISScoreResult(
         score=round(final_score, 2),
         raw_score=round(raw_score, 2),
@@ -199,6 +210,7 @@ def _calculate_miis_v1_0(
         compound_name=compound_name,
         target_symbol=target_symbol_clean,
         timestamp=datetime.now(timezone.utc).isoformat(),
+        decision=decision,
     )
 
 
@@ -364,6 +376,20 @@ def _calculate_miis_v1_1(
             f"evidence; score capped to prevent false-positive inflation.",
         )
 
+    # 8. Formulate Scientific Decision
+    decision = generate_scientific_decision(
+        score=round(final_score, 2),
+        confidence=round(confidence, 3),
+        components=components,
+        penalties=penalties,
+        target_symbol=target_symbol_clean,
+        target_class=profile.target_class.value,
+        engagement_gate_passed=gate_passed,
+        engagement_score=engagement_score,
+        quality_score=quality_score,
+        compound_name=compound_name,
+    )
+
     return MIISScoreResult(
         score=round(final_score, 2),
         raw_score=round(raw_score, 2),
@@ -384,6 +410,7 @@ def _calculate_miis_v1_1(
         engagement_score=engagement_score,
         quality_score=quality_score,
         gating_factor=g_target,
+        decision=decision,
     )
 
 

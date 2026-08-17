@@ -1577,3 +1577,109 @@ def intelligence_prioritize_route() -> Any:
     )
     return jsonify(response_payload), 200
 
+
+@api_bp.route("/intelligence/decision", methods=["POST"])
+def intelligence_decision_route() -> Any:
+    """
+    Generate an explainable scientific decision and actionable wet-lab prescription for a compound.
+    ---
+    tags:
+      - Molevia Intelligence (MIIS)
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          properties:
+            smiles:
+              type: string
+              example: CC(=O)Oc1ccccc1C(=O)O
+            target:
+              type: string
+              example: EGFR
+            name:
+              type: string
+              example: Aspirin
+            scoring_version:
+              type: string
+              example: MIIS-1.1
+    responses:
+      200:
+        description: Structured explainable scientific decision, key strengths, bottlenecks, and recommendations.
+    """
+    from intelligence import calculate_miis
+
+    validate_payload_size(request.content_length)
+    data = request.get_json(silent=True) or {}
+
+    smiles = data.get("smiles") or data.get("compound") or ""
+    target_symbol = (data.get("target") or data.get("target_symbol") or "EGFR").strip().upper()
+    compound_name = data.get("name") or data.get("compound_name")
+    scoring_version = (data.get("scoring_version") or data.get("version") or "MIIS-1.1").strip()
+
+    analysis = data.get("analysis_results") or {}
+    affinity_data = data.get("affinity_data") or analysis.get("affinity") or analysis.get("binding_affinity")
+    docking_data = data.get("docking_data") or analysis.get("docking")
+    admet_data = data.get("admet_data") or analysis.get("admet")
+    descriptors = data.get("descriptors") or analysis.get("descriptors")
+    druglikeness_eval = data.get("druglikeness") or analysis.get("druglikeness")
+    target_data = data.get("target_data") or analysis.get("target_data")
+
+    # If SMILES provided but analysis missing, calculate required core properties
+    if smiles and not descriptors:
+        try:
+            from services.descriptor_service import parse_smiles, calculate_descriptors
+            from ai.druglikeness import evaluate_drug_likeness
+
+            mol = parse_smiles(smiles)
+            descriptors = calculate_descriptors(mol)
+            druglikeness_eval = evaluate_drug_likeness(mol)
+        except Exception as e:
+            logger.warning(f"Failed to calculate descriptors for decision route: {e}")
+
+    if smiles and not admet_data:
+        try:
+            from ai.inference import predict_admet
+            admet_data = predict_admet(smiles)
+        except Exception as e:
+            logger.warning(f"Failed to calculate ADMET for decision route: {e}")
+
+    result = calculate_miis(
+        affinity_data=affinity_data,
+        docking_data=docking_data,
+        admet_data=admet_data,
+        descriptors=descriptors,
+        druglikeness_eval=druglikeness_eval,
+        target_data=target_data,
+        target_symbol=target_symbol,
+        compound_smiles=smiles,
+        compound_name=compound_name,
+        version=scoring_version,
+    )
+
+    decision_dict = result.decision.to_dict() if result.decision else {}
+
+    payload = {
+        "compound_name": compound_name or smiles,
+        "compound_smiles": smiles,
+        "target_symbol": target_symbol,
+        "version": scoring_version,
+        "score": result.score,
+        "confidence": result.confidence,
+        "priority": result.priority.value,
+        "decision": decision_dict,
+    }
+
+    log_structured(
+        logger,
+        20,
+        "Scientific decision formulated",
+        endpoint="/intelligence/decision",
+        target=target_symbol,
+        action=decision_dict.get("action"),
+        status=decision_dict.get("status"),
+        version=scoring_version,
+    )
+    return jsonify(payload), 200
+

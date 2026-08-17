@@ -67,6 +67,7 @@ class MIISScoreResult:
     engagement_score: Optional[float] = None
     quality_score: Optional[float] = None
     gating_factor: Optional[float] = None
+    decision: Optional[Any] = None
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize into a clean, JSON-serializable dictionary."""
@@ -115,6 +116,8 @@ class MIISScoreResult:
             d["quality_score"] = round(self.quality_score, 2)
         if self.gating_factor is not None:
             d["gating_factor"] = round(self.gating_factor, 4)
+        if self.decision is not None:
+            d["decision"] = self.decision.to_dict() if hasattr(self.decision, "to_dict") else self.decision
         return d
 
 

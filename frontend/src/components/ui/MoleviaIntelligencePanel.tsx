@@ -14,6 +14,8 @@ import {
   Layers,
   ArrowRight,
   Maximize2,
+  Compass,
+  Lightbulb,
 } from 'lucide-react';
 import { MIISScoreData, ComponentScoreItem } from '@/types/intelligence';
 
@@ -227,6 +229,115 @@ export const MoleviaIntelligencePanel: React.FC<MoleviaIntelligencePanelProps> =
           </div>
         </div>
       </div>
+
+      {/* ── Scientific Decision Engine Card (Intelligence Layer v1) ── */}
+      {miis.decision && (
+        <div className="rounded-2xl bg-white border border-emerald-500/30 overflow-hidden shadow-xs relative z-10 space-y-4 p-5">
+          {/* Decision Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-gray-100">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                <Compass className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">
+                  Scientific Decision Engine
+                </span>
+                <h3 className="text-sm font-black text-gray-900 tracking-tight">
+                  {miis.decision.action_label}
+                </h3>
+              </div>
+            </div>
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black border uppercase tracking-wide self-start sm:self-auto ${
+                miis.decision.status === 'RECOMMENDED'
+                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                  : miis.decision.status === 'QUALIFIED'
+                  ? 'bg-blue-100 text-blue-800 border-blue-300'
+                  : miis.decision.status === 'CAUTION'
+                  ? 'bg-amber-100 text-amber-800 border-amber-300'
+                  : 'bg-red-100 text-red-800 border-red-300'
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  miis.decision.status === 'RECOMMENDED'
+                    ? 'bg-emerald-500 animate-pulse'
+                    : miis.decision.status === 'QUALIFIED'
+                    ? 'bg-blue-500'
+                    : miis.decision.status === 'CAUTION'
+                    ? 'bg-amber-500'
+                    : 'bg-red-500'
+                }`}
+              />
+              {miis.decision.status}
+            </span>
+          </div>
+
+          {/* Executive Summary */}
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-800 leading-relaxed font-medium">
+            <p className="italic">"{miis.decision.executive_summary}"</p>
+          </div>
+
+          {/* Strengths & Liabilities 2-Column Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {/* Strengths */}
+            <div className="p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-200/60 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Key Biophysical Assets & Strengths</span>
+              </div>
+              <ul className="space-y-1.5 text-[11.5px] text-emerald-950/90 leading-snug">
+                {miis.decision.key_strengths.map((strength, sIdx) => (
+                  <li key={sIdx} className="flex items-start gap-1.5">
+                    <span className="text-emerald-500 font-bold">•</span>
+                    <span>{strength}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Liabilities */}
+            <div className="p-3.5 rounded-xl bg-amber-50/40 border border-amber-200/60 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>Preclinical Bottlenecks & Liabilities</span>
+              </div>
+              <ul className="space-y-1.5 text-[11.5px] text-amber-950/90 leading-snug">
+                {miis.decision.critical_liabilities.map((liability, lIdx) => (
+                  <li key={lIdx} className="flex items-start gap-1.5">
+                    <span className="text-amber-500 font-bold">•</span>
+                    <span>{liability}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* Actionable Next Steps */}
+          {miis.decision.actionable_recommendations && miis.decision.actionable_recommendations.length > 0 && (
+            <div className="p-3.5 rounded-xl bg-white border border-gray-200/80 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-gray-900">
+                <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
+                <span>Actionable Laboratory & In Silico Next Steps</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                {miis.decision.actionable_recommendations.map((rec, rIdx) => (
+                  <div
+                    key={rIdx}
+                    className="flex items-start gap-2 p-2 rounded-lg bg-gray-50/80 border border-gray-100 text-[11px] text-gray-700 font-medium"
+                  >
+                    <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-[9.5px] font-bold shrink-0 mt-0.5">
+                      {rIdx + 1}
+                    </span>
+                    <span className="leading-snug">{rec}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── Deterministic Explanations: "Why this score?" ── */}
       <div className="rounded-2xl bg-white/90 border border-gray-200/80 overflow-hidden shadow-2xs relative z-10">

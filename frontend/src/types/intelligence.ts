@@ -17,6 +17,27 @@ export interface PenaltyItem {
   severity: 'Critical' | 'Moderate' | 'Minor';
 }
 
+export type DecisionAction =
+  | 'ADVANCE_TO_IN_VITRO'
+  | 'OPTIMIZE_PHARMACOKINETICS'
+  | 'STRUCTURAL_MODIFICATION_REQUIRED'
+  | 'COUNTER_SCREEN_SELECTIVITY'
+  | 'DEPENALIZE_AND_DISCARD';
+
+export type DecisionStatus = 'RECOMMENDED' | 'QUALIFIED' | 'CAUTION' | 'REJECT';
+
+export interface ScientificDecisionData {
+  action: DecisionAction;
+  action_label: string;
+  status: DecisionStatus;
+  executive_summary: string;
+  key_strengths: string[];
+  critical_liabilities: string[];
+  actionable_recommendations: string[];
+  mechanistic_rationale: string;
+  synthetic_accessibility_note?: string | null;
+}
+
 export interface MIISScoreData {
   version: string;
   score: number;
@@ -42,6 +63,7 @@ export interface MIISScoreData {
   engagement_score?: number;
   quality_score?: number;
   gating_factor?: number;
+  decision?: ScientificDecisionData | null;
   disclaimer: string;
 }
 
