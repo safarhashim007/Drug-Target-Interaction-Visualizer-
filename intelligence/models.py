@@ -39,6 +39,12 @@ class PenaltyDeduction:
     severity: str  # "Critical", "Moderate", "Minor"
 
 
+class ScoringVersion(str, Enum):
+    """Supported MIIS scoring methodology versions."""
+    MIIS_1_0 = "MIIS-1.0"
+    MIIS_1_1 = "MIIS-1.1"
+
+
 @dataclass
 class MIISScoreResult:
     """Complete evaluation result from the MIIS computational engine."""
@@ -47,7 +53,7 @@ class MIISScoreResult:
     confidence: float                 # Multi-modal evidence confidence [0.0, 1.0]
     priority: CandidatePriority       # Priority tier (HIGH, MODERATE, LOW, NOT_PRIORITIZED)
     priority_label: str               # Human-friendly label (e.g. "High-Priority Candidate")
-    version: str                      # Engine version (e.g. "MIIS-1.0")
+    version: str                      # Engine version (e.g. "MIIS-1.0" or "MIIS-1.1")
     components: Dict[str, ComponentScore]
     penalties: List[PenaltyDeduction]
     total_penalty_deduction: float
@@ -56,10 +62,15 @@ class MIISScoreResult:
     compound_name: Optional[str] = None
     target_symbol: Optional[str] = None
     timestamp: Optional[str] = None
+    target_class: Optional[str] = None
+    engagement_gate_passed: Optional[bool] = None
+    engagement_score: Optional[float] = None
+    quality_score: Optional[float] = None
+    gating_factor: Optional[float] = None
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize into a clean, JSON-serializable dictionary."""
-        return {
+        d = {
             "version": self.version,
             "score": round(self.score, 2),
             "raw_score": round(self.raw_score, 2),
@@ -94,6 +105,17 @@ class MIISScoreResult:
             "target_symbol": self.target_symbol,
             "disclaimer": "MIIS is a computational prioritization score and is not a substitute for experimental validation.",
         }
+        if self.target_class is not None:
+            d["target_class"] = self.target_class
+        if self.engagement_gate_passed is not None:
+            d["engagement_gate_passed"] = self.engagement_gate_passed
+        if self.engagement_score is not None:
+            d["engagement_score"] = round(self.engagement_score, 2)
+        if self.quality_score is not None:
+            d["quality_score"] = round(self.quality_score, 2)
+        if self.gating_factor is not None:
+            d["gating_factor"] = round(self.gating_factor, 4)
+        return d
 
 
 @dataclass

@@ -1,22 +1,28 @@
 """
 Core scoring engine for the Molevia Interaction Intelligence Score (MIIS).
 
-Combines normalized computational inputs, applies scientifically grounded risk penalties,
-evaluates multi-modal confidence, and classifies candidate priority.
+Supports both:
+- MIIS-1.0: Generic multi-modal additive scoring (reproducible baseline)
+- MIIS-1.1: Target-aware hierarchical evidence fusion and gating (enhanced model)
 
-Version: MIIS-1.0
 Methodology: Molevia AI Computational Prioritization Framework
 """
 
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from intelligence.confidence import calculate_confidence
+from intelligence.evidence_fusion import (
+    calculate_confidence_v1_1,
+    calculate_target_aware_druglikeness,
+    fuse_hierarchical_evidence,
+)
 from intelligence.explanations import generate_explanations
 from intelligence.models import (
     CandidatePriority,
     ComponentScore,
     MIISScoreResult,
+    ScoringVersion,
 )
 from intelligence.normalization import (
     normalize_admet,
@@ -26,15 +32,21 @@ from intelligence.normalization import (
     normalize_target_confidence,
 )
 from intelligence.penalties import evaluate_penalties
+from intelligence.target_profiles import get_target_profile, resolve_target_class
 
-# ── Centralized Calibrated Component Weights (Total = 1.00) ───────────────
-WEIGHT_BINDING_AFFINITY = 0.30
-WEIGHT_DOCKING_QUALITY = 0.25
-WEIGHT_ADMET_SAFETY = 0.20
-WEIGHT_DRUG_LIKENESS = 0.15
-WEIGHT_TARGET_CONFIDENCE = 0.10
+# ── MIIS-1.0 Fixed Component Weights (Sum = 1.00) ─────────────────────────
+WEIGHT_BINDING_AFFINITY_V1_0 = 0.30
+WEIGHT_DOCKING_QUALITY_V1_0 = 0.25
+WEIGHT_ADMET_SAFETY_V1_0 = 0.20
+WEIGHT_DRUG_LIKENESS_V1_0 = 0.15
+WEIGHT_TARGET_CONFIDENCE_V1_0 = 0.10
 
-# ── Version Identifier ───────────────────────────────────────────────────
+# Aliases for backward compatibility
+WEIGHT_BINDING_AFFINITY = WEIGHT_BINDING_AFFINITY_V1_0
+WEIGHT_DOCKING_QUALITY = WEIGHT_DOCKING_QUALITY_V1_0
+WEIGHT_ADMET_SAFETY = WEIGHT_ADMET_SAFETY_V1_0
+WEIGHT_DRUG_LIKENESS = WEIGHT_DRUG_LIKENESS_V1_0
+WEIGHT_TARGET_CONFIDENCE = WEIGHT_TARGET_CONFIDENCE_V1_0
 MIIS_VERSION = "MIIS-1.0"
 
 # ── Priority Thresholds ───────────────────────────────────────────────────
@@ -55,7 +67,7 @@ def classify_priority(score: float) -> Tuple[CandidatePriority, str]:
         return CandidatePriority.NOT_PRIORITIZED, "Not Prioritized / High Risk"
 
 
-def calculate_miis(
+def _calculate_miis_v1_0(
     affinity_data: Optional[Dict[str, Any]] = None,
     docking_data: Optional[Dict[str, Any]] = None,
     admet_data: Optional[Dict[str, Any]] = None,
@@ -67,22 +79,7 @@ def calculate_miis(
     compound_name: Optional[str] = None,
 ) -> MIISScoreResult:
     """
-    Compute complete Molevia Interaction Intelligence Score (MIIS) for a compound-target pair.
-
-    Args:
-        affinity_data: Predicted binding affinity ($pK_d$, probability, classification).
-        docking_data: Structure-based docking output (binding free energy, contacts).
-        admet_data: Machine learning ADMET predictions (solubility, Ames, hERG, etc.).
-        descriptors: Computed RDKit physicochemical descriptors (MW, LogP, TPSA, etc.).
-        druglikeness_eval: Lipinski, Veber, Ghose filter results and QED.
-        target_data: Target metadata and evidence records.
-        target_symbol: Target gene symbol (e.g., 'EGFR', 'HER2', 'COX2').
-        compound_smiles: SMILES string of the small molecule.
-        compound_name: Drug name or identifier.
-
-    Returns:
-        MIISScoreResult dataclass instance containing final score, component breakdowns,
-        penalties, confidence, priority classification, and deterministic explanations.
+    Original MIIS-1.0 scoring implementation (preserved 100% unchanged for backward compatibility).
     """
     target_symbol_clean = (target_symbol or "EGFR").strip().upper()
 
@@ -98,8 +95,8 @@ def calculate_miis(
         name="Binding Affinity",
         raw_value=raw_aff,
         normalized_score=norm_aff,
-        weight=WEIGHT_BINDING_AFFINITY,
-        weighted_contribution=round(norm_aff * WEIGHT_BINDING_AFFINITY, 2),
+        weight=WEIGHT_BINDING_AFFINITY_V1_0,
+        weighted_contribution=round(norm_aff * WEIGHT_BINDING_AFFINITY_V1_0, 2),
         status=status_aff,
         unit="pKd / Prob",
     )
@@ -108,8 +105,8 @@ def calculate_miis(
         name="Docking Quality",
         raw_value=raw_dock,
         normalized_score=norm_dock,
-        weight=WEIGHT_DOCKING_QUALITY,
-        weighted_contribution=round(norm_dock * WEIGHT_DOCKING_QUALITY, 2),
+        weight=WEIGHT_DOCKING_QUALITY_V1_0,
+        weighted_contribution=round(norm_dock * WEIGHT_DOCKING_QUALITY_V1_0, 2),
         status=status_dock,
         unit="kcal/mol",
     )
@@ -118,8 +115,8 @@ def calculate_miis(
         name="ADMET Safety",
         raw_value=raw_admet,
         normalized_score=norm_admet,
-        weight=WEIGHT_ADMET_SAFETY,
-        weighted_contribution=round(norm_admet * WEIGHT_ADMET_SAFETY, 2),
+        weight=WEIGHT_ADMET_SAFETY_V1_0,
+        weighted_contribution=round(norm_admet * WEIGHT_ADMET_SAFETY_V1_0, 2),
         status=status_admet,
         unit="Multi-parameter",
     )
@@ -128,8 +125,8 @@ def calculate_miis(
         name="Drug-likeness",
         raw_value=raw_dl,
         normalized_score=norm_dl,
-        weight=WEIGHT_DRUG_LIKENESS,
-        weighted_contribution=round(norm_dl * WEIGHT_DRUG_LIKENESS, 2),
+        weight=WEIGHT_DRUG_LIKENESS_V1_0,
+        weighted_contribution=round(norm_dl * WEIGHT_DRUG_LIKENESS_V1_0, 2),
         status=status_dl,
         unit="QED / Ro5",
     )
@@ -138,8 +135,8 @@ def calculate_miis(
         name="Target Confidence",
         raw_value=raw_tgt,
         normalized_score=norm_tgt,
-        weight=WEIGHT_TARGET_CONFIDENCE,
-        weighted_contribution=round(norm_tgt * WEIGHT_TARGET_CONFIDENCE, 2),
+        weight=WEIGHT_TARGET_CONFIDENCE_V1_0,
+        weighted_contribution=round(norm_tgt * WEIGHT_TARGET_CONFIDENCE_V1_0, 2),
         status=status_tgt,
         unit="Evidence Score",
     )
@@ -156,7 +153,7 @@ def calculate_miis(
     raw_score = sum(c.weighted_contribution for c in components.values())
     raw_score = max(0.0, min(100.0, raw_score))
 
-    # 4. Evaluate Scientifically Grounded Liabilities & Penalties
+    # 4. Evaluate Preclinical Liabilities & Deductions
     penalties, total_deduction = evaluate_penalties(
         affinity_data or {},
         docking_data or {},
@@ -168,7 +165,7 @@ def calculate_miis(
     # 5. Calculate Final Bounded Calibrated Score
     final_score = max(0.0, min(100.0, raw_score - total_deduction))
 
-    # 6. Calculate Multi-Modal Confidence Score [0.0, 1.0]
+    # 6. Calculate Confidence Score
     confidence = calculate_confidence(
         affinity_data or {},
         docking_data or {},
@@ -182,7 +179,7 @@ def calculate_miis(
     # 7. Classify Priority Tier
     priority, priority_label = classify_priority(final_score)
 
-    # 8. Synthesize Deterministic Scientific Explanations
+    # 8. Synthesize Explanations
     explanations = generate_explanations(
         components, penalties, final_score, confidence, target_symbol_clean
     )
@@ -193,7 +190,7 @@ def calculate_miis(
         confidence=round(confidence, 3),
         priority=priority,
         priority_label=priority_label,
-        version=MIIS_VERSION,
+        version=ScoringVersion.MIIS_1_0.value,
         components=components,
         penalties=penalties,
         total_penalty_deduction=round(total_deduction, 2),
@@ -203,3 +200,247 @@ def calculate_miis(
         target_symbol=target_symbol_clean,
         timestamp=datetime.now(timezone.utc).isoformat(),
     )
+
+
+def _calculate_miis_v1_1(
+    affinity_data: Optional[Dict[str, Any]] = None,
+    docking_data: Optional[Dict[str, Any]] = None,
+    admet_data: Optional[Dict[str, Any]] = None,
+    descriptors: Optional[Dict[str, Any]] = None,
+    druglikeness_eval: Optional[Dict[str, Any]] = None,
+    target_data: Optional[Dict[str, Any]] = None,
+    target_symbol: str = "EGFR",
+    compound_smiles: Optional[str] = None,
+    compound_name: Optional[str] = None,
+) -> MIISScoreResult:
+    """
+    MIIS-1.1: Target-Aware Hierarchical Evidence Fusion Scoring Engine.
+    """
+    target_symbol_clean = (target_symbol or "EGFR").strip().upper()
+    profile = get_target_profile(target_symbol_clean, target_data)
+
+    # 1. Normalize Modalities
+    norm_aff, raw_aff, status_aff = normalize_binding_affinity(affinity_data)
+    norm_dock, raw_dock, status_dock = normalize_docking(docking_data)
+    norm_admet, raw_admet, status_admet = normalize_admet(admet_data)
+    # Target-Aware Drug-likeness
+    norm_dl, raw_dl, status_dl = calculate_target_aware_druglikeness(
+        descriptors, druglikeness_eval, profile
+    )
+    norm_tgt, raw_tgt, status_tgt = normalize_target_confidence(target_data, target_symbol_clean)
+
+    # Extract raw biophysical metrics for gating
+    raw_pkd_val = raw_aff.get("pkd") if isinstance(raw_aff, dict) else None
+    raw_dock_val = raw_dock.get("binding_energy_kcal_mol") if isinstance(raw_dock, dict) else None
+
+    # 2. Evaluate Preclinical Liabilities & Deductions
+    penalties, total_deduction = evaluate_penalties(
+        affinity_data or {},
+        docking_data or {},
+        admet_data or {},
+        descriptors or {},
+        druglikeness_eval or {},
+    )
+
+    # 3. Execute Hierarchical Target-Aware Evidence Fusion
+    fusion = fuse_hierarchical_evidence(
+        affinity_norm=norm_aff,
+        docking_norm=norm_dock,
+        admet_norm=norm_admet,
+        druglikeness_norm=norm_dl,
+        target_conf_norm=norm_tgt,
+        raw_pkd=raw_pkd_val,
+        raw_docking_energy=raw_dock_val,
+        target_symbol=target_symbol_clean,
+        target_metadata=target_data,
+        penalties=penalties,
+    )
+
+    final_score = fusion["final_score"]
+    raw_score = fusion["raw_score"]
+    gate_passed = fusion["gate_passed"]
+    g_target = fusion["gating_factor"]
+    engagement_score = fusion["engagement_score"]
+    quality_score = fusion["quality_score"]
+
+    # 4. Build Component Score Objects
+    eff_aff_weight = profile.engagement_weight * profile.aff_weight_in_eng
+    eff_dock_weight = profile.engagement_weight * profile.dock_weight_in_eng
+    eff_admet_weight = profile.quality_weight * profile.admet_weight_in_qual
+    eff_dl_weight = profile.quality_weight * profile.dl_weight_in_qual
+    eff_tgt_weight = profile.quality_weight * profile.target_conf_weight_in_qual
+
+    comp_affinity = ComponentScore(
+        name="Binding Affinity",
+        raw_value=raw_aff,
+        normalized_score=norm_aff,
+        weight=round(eff_aff_weight, 3),
+        weighted_contribution=round(norm_aff * eff_aff_weight, 2),
+        status=status_aff,
+        unit="pKd / Prob",
+    )
+
+    comp_docking = ComponentScore(
+        name="Docking Quality",
+        raw_value=raw_dock,
+        normalized_score=norm_dock,
+        weight=round(eff_dock_weight, 3),
+        weighted_contribution=round(norm_dock * eff_dock_weight, 2),
+        status=status_dock,
+        unit="kcal/mol",
+    )
+
+    comp_admet = ComponentScore(
+        name="ADMET Safety",
+        raw_value=raw_admet,
+        normalized_score=norm_admet,
+        weight=round(eff_admet_weight, 3),
+        weighted_contribution=round(norm_admet * eff_admet_weight, 2),
+        status=status_admet,
+        unit="Multi-parameter",
+    )
+
+    comp_druglikeness = ComponentScore(
+        name=f"Drug-likeness ({profile.target_class.value})",
+        raw_value=raw_dl,
+        normalized_score=norm_dl,
+        weight=round(eff_dl_weight, 3),
+        weighted_contribution=round(norm_dl * eff_dl_weight, 2),
+        status=status_dl,
+        unit="Target-Aware",
+    )
+
+    comp_target = ComponentScore(
+        name="Target Confidence",
+        raw_value=raw_tgt,
+        normalized_score=norm_tgt,
+        weight=round(eff_tgt_weight, 3),
+        weighted_contribution=round(norm_tgt * eff_tgt_weight, 2),
+        status=status_tgt,
+        unit="Evidence Score",
+    )
+
+    components = {
+        "binding_affinity": comp_affinity,
+        "docking_quality": comp_docking,
+        "admet_safety": comp_admet,
+        "drug_likeness": comp_druglikeness,
+        "target_confidence": comp_target,
+    }
+
+    # 5. Calculate Multi-Modal Confidence Score C_1.1
+    avail_count = sum(
+        1
+        for v in [affinity_data, docking_data, admet_data, descriptors, target_data]
+        if v is not None and (not isinstance(v, dict) or len(v) > 0)
+    )
+    confidence = calculate_confidence_v1_1(
+        affinity_norm=norm_aff,
+        docking_norm=norm_dock,
+        modalities_available=max(1, avail_count),
+        total_modalities=5,
+        affinity_data=affinity_data,
+        target_data=target_data,
+    )
+
+    # 6. Classify Priority Tier
+    priority, priority_label = classify_priority(final_score)
+
+    # 7. Synthesize Explanations with Target-Aware Intelligence
+    explanations = generate_explanations(
+        components, penalties, final_score, confidence, target_symbol_clean
+    )
+    # Append gating and target-profile insight
+    if gate_passed:
+        explanations.insert(
+            0,
+            f"Target Engagement Gate PASSED (G={g_target:.2f} >= 0.40): Confirmed biophysical interaction "
+            f"with {profile.target_class.value} active cleft.",
+        )
+    else:
+        explanations.insert(
+            0,
+            f"Target Engagement Gate NOT SATISFIED (G={g_target:.2f} < 0.40): Insufficient target-specific binding "
+            f"evidence; score capped to prevent false-positive inflation.",
+        )
+
+    return MIISScoreResult(
+        score=round(final_score, 2),
+        raw_score=round(raw_score, 2),
+        confidence=round(confidence, 3),
+        priority=priority,
+        priority_label=priority_label,
+        version=ScoringVersion.MIIS_1_1.value,
+        components=components,
+        penalties=penalties,
+        total_penalty_deduction=round(total_deduction, 2),
+        explanations=explanations,
+        compound_smiles=compound_smiles,
+        compound_name=compound_name,
+        target_symbol=target_symbol_clean,
+        timestamp=datetime.now(timezone.utc).isoformat(),
+        target_class=profile.target_class.value,
+        engagement_gate_passed=gate_passed,
+        engagement_score=engagement_score,
+        quality_score=quality_score,
+        gating_factor=g_target,
+    )
+
+
+def calculate_miis(
+    affinity_data: Optional[Dict[str, Any]] = None,
+    docking_data: Optional[Dict[str, Any]] = None,
+    admet_data: Optional[Dict[str, Any]] = None,
+    descriptors: Optional[Dict[str, Any]] = None,
+    druglikeness_eval: Optional[Dict[str, Any]] = None,
+    target_data: Optional[Dict[str, Any]] = None,
+    target_symbol: str = "EGFR",
+    compound_smiles: Optional[str] = None,
+    compound_name: Optional[str] = None,
+    version: str = ScoringVersion.MIIS_1_0.value,
+) -> MIISScoreResult:
+    """
+    Compute Molevia Interaction Intelligence Score (MIIS) for a compound-target pair.
+
+    Args:
+        affinity_data: Predicted binding affinity ($pK_d$, probability, classification).
+        docking_data: Structure-based docking output (binding free energy, contacts).
+        admet_data: Machine learning ADMET predictions (solubility, Ames, hERG, etc.).
+        descriptors: Computed RDKit physicochemical descriptors (MW, LogP, TPSA, etc.).
+        druglikeness_eval: Lipinski, Veber, Ghose filter results and QED.
+        target_data: Target metadata and evidence records.
+        target_symbol: Target gene symbol (e.g., 'EGFR', 'HER2', 'COX2').
+        compound_smiles: SMILES string of the small molecule.
+        compound_name: Drug name or identifier.
+        version: Scoring engine methodology version ('MIIS-1.0' or 'MIIS-1.1'). Default: 'MIIS-1.0'.
+
+    Returns:
+        MIISScoreResult dataclass instance containing final score, component breakdowns,
+        penalties, confidence, priority classification, and deterministic explanations.
+    """
+    version_clean = (version or ScoringVersion.MIIS_1_0.value).strip()
+
+    if version_clean == ScoringVersion.MIIS_1_0.value:
+        return _calculate_miis_v1_0(
+            affinity_data=affinity_data,
+            docking_data=docking_data,
+            admet_data=admet_data,
+            descriptors=descriptors,
+            druglikeness_eval=druglikeness_eval,
+            target_data=target_data,
+            target_symbol=target_symbol,
+            compound_smiles=compound_smiles,
+            compound_name=compound_name,
+        )
+    else:
+        return _calculate_miis_v1_1(
+            affinity_data=affinity_data,
+            docking_data=docking_data,
+            admet_data=admet_data,
+            descriptors=descriptors,
+            druglikeness_eval=druglikeness_eval,
+            target_data=target_data,
+            target_symbol=target_symbol,
+            compound_smiles=compound_smiles,
+            compound_name=compound_name,
+        )

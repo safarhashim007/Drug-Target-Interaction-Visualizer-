@@ -341,3 +341,22 @@ class TestIntelligenceRoutes:
         assert data["prioritized_candidates"][0]["compound_name"] == "Candidate A"
         assert data["top_candidate"]["compound_name"] == "Candidate A"
 
+    def test_intelligence_score_v1_1_endpoint(self, client: Any) -> None:
+        payload = {
+            "smiles": "CC(=O)OC1=CC=CC=C1C(=O)O",
+            "target": "EGFR",
+            "scoring_version": "MIIS-1.1",
+        }
+        resp = client.post(
+            "/api/v1/intelligence/score",
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert data["version"] == "MIIS-1.1"
+        assert data["target_class"] == "KINASE"
+        assert "engagement_gate_passed" in data
+        assert "engagement_score" in data
+        assert "quality_score" in data
+

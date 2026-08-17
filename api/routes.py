@@ -1481,6 +1481,8 @@ def intelligence_score_route() -> Any:
         except Exception as e:
             logger.warning(f"Failed to calculate on-the-fly ADMET for MIIS: {e}")
 
+    scoring_version = (data.get("scoring_version") or data.get("version") or "MIIS-1.0").strip()
+
     result = calculate_miis(
         affinity_data=affinity_data,
         docking_data=docking_data,
@@ -1491,6 +1493,7 @@ def intelligence_score_route() -> Any:
         target_symbol=target_symbol,
         compound_smiles=smiles,
         compound_name=compound_name,
+        version=scoring_version,
     )
 
     log_structured(
@@ -1502,6 +1505,7 @@ def intelligence_score_route() -> Any:
         score=result.score,
         priority=result.priority.value,
         confidence=result.confidence,
+        version=scoring_version,
     )
     return jsonify(result.to_dict()), 200
 
@@ -1529,6 +1533,9 @@ def intelligence_prioritize_route() -> Any:
             target:
               type: string
               example: EGFR
+            scoring_version:
+              type: string
+              example: MIIS-1.1
     responses:
       200:
         description: Sorted list of prioritized candidates with component breakdowns and comparative summary.
@@ -1540,18 +1547,19 @@ def intelligence_prioritize_route() -> Any:
 
     candidates = data.get("candidates", [])
     target_symbol = (data.get("target") or data.get("target_symbol") or "EGFR").strip().upper()
+    scoring_version = (data.get("scoring_version") or data.get("version") or "MIIS-1.0").strip()
 
     if not isinstance(candidates, list) or len(candidates) == 0:
         raise ValidationError("No candidates provided in 'candidates' list.")
 
-    ranked = prioritize_candidates(candidates, target_symbol=target_symbol)
+    ranked = prioritize_candidates(candidates, target_symbol=target_symbol, version=scoring_version)
 
     response_payload = {
         "target": target_symbol,
         "total_candidates": len(ranked),
         "prioritized_candidates": [c.to_dict() for c in ranked],
         "top_candidate": ranked[0].to_dict() if ranked else None,
-        "version": "MIIS-1.0",
+        "version": scoring_version,
         "disclaimer": "MIIS is a computational prioritization score and is not a substitute for experimental validation.",
     }
 
@@ -1563,6 +1571,7 @@ def intelligence_prioritize_route() -> Any:
         target=target_symbol,
         count=len(ranked),
         top_score=ranked[0].miis.score if ranked else 0,
+        version=scoring_version,
     )
     return jsonify(response_payload), 200
 

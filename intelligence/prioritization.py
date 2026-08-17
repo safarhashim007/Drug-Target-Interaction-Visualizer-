@@ -14,6 +14,7 @@ from intelligence.scoring import calculate_miis
 def prioritize_candidates(
     candidates: List[Dict[str, Any]],
     target_symbol: str = "EGFR",
+    version: str = "MIIS-1.1",
 ) -> List[PrioritizedCandidate]:
     """
     Rank and prioritize a batch of analyzed small-molecule candidates against a target.
@@ -26,6 +27,7 @@ def prioritize_candidates(
               affinity, docking, admet, descriptors, druglikeness.
               If not provided, candidate dict keys are inspected directly.
         target_symbol: Target gene symbol (default: 'EGFR').
+        version: Scoring methodology version ('MIIS-1.0' or 'MIIS-1.1'). Default: 'MIIS-1.1'.
 
     Returns:
         Sorted list of PrioritizedCandidate instances (highest MIIS score first).
@@ -58,6 +60,7 @@ def prioritize_candidates(
             target_symbol=target_symbol,
             compound_smiles=smiles,
             compound_name=name,
+            version=version,
         )
 
         evaluated_candidates.append(
