@@ -1,0 +1,6 @@
+Confidence_Bin,Compound_Count,Active_Hit_Rate_%,Mean_Absolute_Error_Pts,Spearman_rho
+0.50–0.59,0,,,
+0.60–0.69,0,,,
+0.70–0.79,0,,,
+0.80–0.89,12,75.0,19.83,0.028
+0.90–1.00,13,76.9,26.65,-0.11

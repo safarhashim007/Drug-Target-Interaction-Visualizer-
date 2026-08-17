@@ -1,0 +1,215 @@
+{
+  "framework": "MIIS-1.0 Validation Engine",
+  "benchmark_dataset": "data/validation/processed/benchmark.csv",
+  "sample_size": 25,
+  "random_seed": 42,
+  "bootstrap_iterations": 1000,
+  "overall_performance": {
+    "dataset_size": 25,
+    "active_count": 19,
+    "moderate_count": 3,
+    "inactive_count": 3,
+    "spearman_rho": -0.074,
+    "spearman_95ci": [
+      -0.41,
+      0.323
+    ],
+    "pearson_r": -0.012,
+    "pearson_95ci": [
+      -0.287,
+      0.301
+    ],
+    "enrichment_factors": {
+      "EF_1%": 1.316,
+      "EF_5%": 1.316,
+      "EF_10%": 1.316,
+      "EF_20%": 1.053
+    },
+    "classification": {
+      "roc_auc": 0.456,
+      "pr_auc": 0.801,
+      "precision": 0.692,
+      "recall": 0.474,
+      "f1": 0.562
+    }
+  },
+  "baselines": [
+    {
+      "Method": "Affinity Only",
+      "Spearman_rho": -0.107,
+      "Spearman_95CI": "[-0.483, 0.334]",
+      "Pearson_r": 0.005,
+      "Pearson_95CI": "[-0.34, 0.353]",
+      "EF@10%": 1.316,
+      "EF@20%": 1.316,
+      "ROC_AUC": 0.461,
+      "PR_AUC": 0.803,
+      "F1_Score": 0.606
+    },
+    {
+      "Method": "Docking Only",
+      "Spearman_rho": 0.155,
+      "Spearman_95CI": "[-0.289, 0.576]",
+      "Pearson_r": 0.078,
+      "Pearson_95CI": "[-0.273, 0.519]",
+      "EF@10%": 1.316,
+      "EF@20%": 1.316,
+      "ROC_AUC": 0.649,
+      "PR_AUC": 0.887,
+      "F1_Score": 0.765
+    },
+    {
+      "Method": "ADMET Only",
+      "Spearman_rho": -0.099,
+      "Spearman_95CI": "[-0.418, 0.213]",
+      "Pearson_r": -0.226,
+      "Pearson_95CI": "[-0.41, -0.0]",
+      "EF@10%": 1.316,
+      "EF@20%": 1.053,
+      "ROC_AUC": 0.368,
+      "PR_AUC": 0.819,
+      "F1_Score": 0.718
+    },
+    {
+      "Method": "Drug-likeness Only",
+      "Spearman_rho": 0.014,
+      "Spearman_95CI": "[-0.289, 0.332]",
+      "Pearson_r": -0.016,
+      "Pearson_95CI": "[-0.234, 0.238]",
+      "EF@10%": 1.316,
+      "EF@20%": 1.053,
+      "ROC_AUC": 0.443,
+      "PR_AUC": 0.79,
+      "F1_Score": 0.625
+    },
+    {
+      "Method": "Simple Unweighted Mean",
+      "Spearman_rho": -0.073,
+      "Spearman_95CI": "[-0.398, 0.304]",
+      "Pearson_r": -0.018,
+      "Pearson_95CI": "[-0.267, 0.269]",
+      "EF@10%": 1.316,
+      "EF@20%": 1.053,
+      "ROC_AUC": 0.447,
+      "PR_AUC": 0.798,
+      "F1_Score": 0.562
+    },
+    {
+      "Method": "MIIS-1.0 (Full Layer)",
+      "Spearman_rho": -0.074,
+      "Spearman_95CI": "[-0.41, 0.323]",
+      "Pearson_r": -0.012,
+      "Pearson_95CI": "[-0.287, 0.301]",
+      "EF@10%": 1.316,
+      "EF@20%": 1.053,
+      "ROC_AUC": 0.456,
+      "PR_AUC": 0.801,
+      "F1_Score": 0.562
+    }
+  ],
+  "ablations": [
+    {
+      "Ablation_Variant": "MIIS-1.0 (Full)",
+      "Spearman_rho": -0.074,
+      "Spearman_95CI": "[-0.41, 0.323]",
+      "Pearson_r": -0.012,
+      "Pearson_95CI": "[-0.287, 0.301]",
+      "EF@10%": 1.316,
+      "ROC_AUC": 0.456,
+      "PR_AUC": 0.801,
+      "F1_Score": 0.562
+    },
+    {
+      "Ablation_Variant": "MIIS w/o Affinity",
+      "Spearman_rho": 0.093,
+      "Spearman_95CI": "[-0.224, 0.411]",
+      "Pearson_r": -0.041,
+      "Pearson_95CI": "[-0.271, 0.227]",
+      "EF@10%": 1.316,
+      "ROC_AUC": 0.509,
+      "PR_AUC": 0.828,
+      "F1_Score": 0.625
+    },
+    {
+      "Ablation_Variant": "MIIS w/o Docking",
+      "Spearman_rho": -0.09,
+      "Spearman_95CI": "[-0.425, 0.306]",
+      "Pearson_r": -0.019,
+      "Pearson_95CI": "[-0.3, 0.291]",
+      "EF@10%": 1.316,
+      "ROC_AUC": 0.425,
+      "PR_AUC": 0.776,
+      "F1_Score": 0.562
+    },
+    {
+      "Ablation_Variant": "MIIS w/o ADMET",
+      "Spearman_rho": -0.075,
+      "Spearman_95CI": "[-0.415, 0.327]",
+      "Pearson_r": 0.006,
+      "Pearson_95CI": "[-0.269, 0.317]",
+      "EF@10%": 1.316,
+      "ROC_AUC": 0.465,
+      "PR_AUC": 0.805,
+      "F1_Score": 0.562
+    },
+    {
+      "Ablation_Variant": "MIIS w/o Drug-likeness",
+      "Spearman_rho": -0.107,
+      "Spearman_95CI": "[-0.455, 0.314]",
+      "Pearson_r": -0.009,
+      "Pearson_95CI": "[-0.328, 0.353]",
+      "EF@10%": 1.316,
+      "ROC_AUC": 0.487,
+      "PR_AUC": 0.82,
+      "F1_Score": 0.625
+    },
+    {
+      "Ablation_Variant": "MIIS w/o Target Confidence",
+      "Spearman_rho": -0.074,
+      "Spearman_95CI": "[-0.41, 0.323]",
+      "Pearson_r": -0.012,
+      "Pearson_95CI": "[-0.287, 0.301]",
+      "EF@10%": 1.316,
+      "ROC_AUC": 0.456,
+      "PR_AUC": 0.801,
+      "F1_Score": 0.562
+    }
+  ],
+  "confidence_calibration": [
+    {
+      "Confidence_Bin": "0.50\u20130.59",
+      "Compound_Count": 0,
+      "Active_Hit_Rate_%": null,
+      "Mean_Absolute_Error_Pts": null,
+      "Spearman_rho": null
+    },
+    {
+      "Confidence_Bin": "0.60\u20130.69",
+      "Compound_Count": 0,
+      "Active_Hit_Rate_%": null,
+      "Mean_Absolute_Error_Pts": null,
+      "Spearman_rho": null
+    },
+    {
+      "Confidence_Bin": "0.70\u20130.79",
+      "Compound_Count": 0,
+      "Active_Hit_Rate_%": null,
+      "Mean_Absolute_Error_Pts": null,
+      "Spearman_rho": null
+    },
+    {
+      "Confidence_Bin": "0.80\u20130.89",
+      "Compound_Count": 12,
+      "Active_Hit_Rate_%": 75.0,
+      "Mean_Absolute_Error_Pts": 19.83,
+      "Spearman_rho": 0.028
+    },
+    {
+      "Confidence_Bin": "0.90\u20131.00",
+      "Compound_Count": 13,
+      "Active_Hit_Rate_%": 76.9,
+      "Mean_Absolute_Error_Pts": 26.65,
+      "Spearman_rho": -0.11
+    }
+  ]
+}
