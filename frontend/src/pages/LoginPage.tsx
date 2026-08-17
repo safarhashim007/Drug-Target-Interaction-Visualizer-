@@ -21,7 +21,7 @@ import {
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { setAuthenticated } = useAppStore();
+  const { isAuthenticated, setAuthenticated } = useAppStore();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -30,7 +30,15 @@ export const LoginPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [touchIdAvailable, setTouchIdAvailable] = useState(false);
 
-  const from = (location.state as any)?.from?.pathname || '/';
+  const from = (location.state as any)?.from?.pathname;
+  const destination = from && from !== '/login' ? from : '/';
+
+  // Automatically open workspace if user is already authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/', { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   useEffect(() => {
     isPlatformPasskeyAvailable().then(setTouchIdAvailable).catch(() => setTouchIdAvailable(false));
@@ -44,7 +52,7 @@ export const LoginPage: React.FC = () => {
     try {
       await apiClient.post('/auth/login', { username, password });
       setAuthenticated(true);
-      navigate(from, { replace: true });
+      navigate(destination, { replace: true });
     } catch (loginError) {
       setError(describePasskeyError(loginError, 'Invalid credentials.'));
     } finally {
@@ -64,7 +72,7 @@ export const LoginPage: React.FC = () => {
       }
       await authenticateWithPlatformPasskey();
       setAuthenticated(true);
-      navigate(from, { replace: true });
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(describePasskeyError(err, 'Touch ID verification failed. Please enter your password.'));
     } finally {
