@@ -1,0 +1,55 @@
+{
+  "counts": {
+    "by_split": {
+      "test": 1329,
+      "train": 10557,
+      "validation": 1325
+    },
+    "curated": 13211,
+    "source_measurements": 25022,
+    "unique_scaffolds": {
+      "test": 305,
+      "train": 2355,
+      "validation": 302
+    }
+  },
+  "created_at": "2026-08-19T20:27:44.021367+00:00",
+  "curation": {
+    "affinity_types": [
+      "KD",
+      "KI"
+    ],
+    "deduplication": "canonical_smiles,target_uniprot,affinity_type",
+    "organism": "Homo sapiens",
+    "relation": "="
+  },
+  "exclusions": {
+    "censored_measurement": 3286,
+    "duplicate_compound_target_measurement": 1552,
+    "invalid SMILES": 27,
+    "non_human_assay": 6946
+  },
+  "name": "bindingdb_human_ki_kd_affinity",
+  "output": {
+    "path": "data/real/affinity/processed/bindingdb_affinity_2026.08.20-r1.csv",
+    "sha256": "391c5482094ed28c3e1aa4913f16b82dd27d076dd8e5881ab1866e339f3cc32a"
+  },
+  "source": {
+    "dataset": "BindingDB curated articles",
+    "license_requirement": "BindingDB-curated rows only; retain BindingDB attribution and changed-data notice.",
+    "path": "data/real/affinity/raw/BindingDB_BindingDB_Articles_202608_tsv.zip",
+    "release": "BindingDB_BindingDB_Articles_202608_tsv.zip",
+    "sha256": "2529b1c572aa7b298e57355e251c9a9572b82dd35f97259d5e3866ee69bfada5"
+  },
+  "split": {
+    "ratios": {
+      "test": 0.1,
+      "train": 0.8,
+      "validation": 0.1
+    },
+    "seed": 20260820,
+    "strategy": "global Bemis-Murcko scaffold-disjoint hash split"
+  },
+  "status": "curated_real_data_pending_independent_review",
+  "version": "2026.08.20-r1"
+}

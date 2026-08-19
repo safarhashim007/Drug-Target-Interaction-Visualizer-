@@ -17,6 +17,7 @@ from intelligence.models import ComponentScore, PenaltyDeduction
 
 class DecisionAction(str, Enum):
     """Actionable scientific classification tier."""
+    HIGH_PRIORITY_HYPOTHESIS_REVIEW = "HIGH_PRIORITY_HYPOTHESIS_REVIEW"
     ADVANCE_TO_IN_VITRO = "ADVANCE_TO_IN_VITRO"
     OPTIMIZE_PHARMACOKINETICS = "OPTIMIZE_PHARMACOKINETICS"
     STRUCTURAL_MODIFICATION_REQUIRED = "STRUCTURAL_MODIFICATION_REQUIRED"
@@ -110,26 +111,26 @@ def generate_scientific_decision(
     # Collect strengths
     strengths: List[str] = []
     if s_aff >= 80.0:
-        pkd_str = f" (predicted pKd = {pkd:.1f})" if pkd is not None else ""
-        strengths.append(f"High-potency predicted target engagement{pkd_str} against {target_name}.")
+        pkd_str = f" (screening score = {pkd:.1f})" if pkd is not None else ""
+        strengths.append(f"Strong rule-based interaction signal{pkd_str} for hypothesis review against {target_name}.")
     elif s_aff >= 65.0:
-        strengths.append(f"Supportive sub-micromolar target binding affinity against {target_name}.")
+        strengths.append(f"Supportive rule-based interaction signal for {target_name}.")
 
     if s_dock >= 75.0:
         dg_str = f" (ΔG = {delta_g:.1f} kcal/mol)" if delta_g is not None else ""
         hb_str = f" with {hbonds} key hydrogen bonds" if hbonds > 0 else ""
-        strengths.append(f"Favorable structural docking pose{dg_str}{hb_str} in target active pocket.")
+        strengths.append(f"Favorable structural-screening reference{dg_str}{hb_str} for 3D review.")
     elif s_dock >= 60.0:
-        strengths.append(f"Sterically accommodated binding pose in the {target_name} active site.")
+        strengths.append(f"A receptor/ligand visual context is available for the {target_name} active-site review.")
 
     # Target Specificity Strengths (CTSE / MSI)
     if msi_result is not None:
         msi_score_val = getattr(msi_result, "msi_score", None) or (msi_result.get("msi_score") if isinstance(msi_result, dict) else None)
         is_fam = getattr(msi_result, "is_family_selective", False) or (msi_result.get("is_family_selective") if isinstance(msi_result, dict) else False)
         if is_fam:
-            strengths.append(f"Expected family polypharmacology: Validated preference across {t_class} family over unrelated baseline.")
+            strengths.append(f"Rule-based panel comparison suggests family-level similarity across the {t_class} background.")
         elif msi_score_val is not None and msi_score_val >= 80.0:
-            strengths.append(f"High target specificity: CTSE counterfactual margin confirms distinctive engagement on {target_name} (MSI = {msi_score_val:.0f}/100).")
+            strengths.append(f"CTSE rule-based panel comparison shows a distinct score for {target_name} (MSI = {msi_score_val:.0f}/100).")
 
     if s_admet >= 75.0:
         strengths.append("Favorable ADMET safety profile with low cardiotoxic and mutagenic liabilities.")
@@ -148,13 +149,13 @@ def generate_scientific_decision(
     # Collect liabilities
     liabilities: List[str] = []
     if engagement_gate_passed is False:
-        liabilities.append(f"Failed biophysical target engagement gate (predicted affinity/docking insufficient for {target_name}).")
+        liabilities.append(f"The rule-based interaction screen did not clear its internal gate for {target_name}.")
 
     if s_aff < 50.0:
-        liabilities.append(f"Suboptimal binding affinity (pKd < 5.0) limits therapeutic potency against {target_name}.")
+        liabilities.append(f"Low rule-based interaction score; experimental potency is unknown for {target_name}.")
 
     if s_dock < 50.0:
-        liabilities.append("Docking indicates steric clashes or unfavorable binding free energy in the active site.")
+        liabilities.append("The structural-screening reference is unfavorable; it is not a native docking result.")
 
     # Target Specificity Liabilities (CTSE / MSI)
     is_promiscuous_val = False
@@ -162,7 +163,7 @@ def generate_scientific_decision(
         is_promiscuous_val = getattr(msi_result, "is_promiscuous", False) or (msi_result.get("is_promiscuous") if isinstance(msi_result, dict) else False)
         msi_score_val = getattr(msi_result, "msi_score", None) or (msi_result.get("msi_score") if isinstance(msi_result, dict) else None)
         if is_promiscuous_val or (msi_score_val is not None and msi_score_val < 35.0):
-            liabilities.append(f"Non-specific / promiscuous binding: Compound fails CTSE background counter-screening (MSI = {msi_score_val if msi_score_val is not None else 0:.0f}/100).")
+            liabilities.append(f"CTSE rule-based panel comparison is non-distinct (MSI = {msi_score_val if msi_score_val is not None else 0:.0f}/100); selectivity is unverified.")
 
     # Applicability Domain Liabilities
     if applicability_domain is not None:
@@ -179,10 +180,10 @@ def generate_scientific_decision(
                 liabilities.append(f"Cross-modal discordance: {reason[:120]}...")
 
     if "alert" in str(ames).lower() or "mutagenic" in str(ames).lower():
-        liabilities.append("Positive Ames mutagenicity alert: potential genotoxic liability requiring functional group replacement.")
+        liabilities.append("Ames structural alert: requires experimental genotoxicity follow-up.")
 
     if "high" in str(herg).lower():
-        liabilities.append("High hERG potassium channel inhibition risk (potential QT prolongation liability).")
+        liabilities.append("hERG structural alert: requires experimental cardiac-safety follow-up.")
 
     if logs is not None and logs < -5.5:
         liabilities.append(f"Poor aqueous solubility (LogS = {logs:.1f}) may limit oral bioavailability and formulation.")
@@ -204,21 +205,21 @@ def generate_scientific_decision(
         status = DecisionStatus.REJECT
         action_label = "Deprioritize & Discard"
         exec_summary = (
-            f"{name_display} fails essential biophysical target engagement criteria against {target_name} "
+            f"{name_display} does not meet this configuration's rule-based prioritization threshold for {target_name} "
             f"(MIIS {score:.1f}/100, confidence {round(confidence * 100)}%). "
-            f"Computational evidence does not support advancing this candidate into wet-lab synthesis or testing."
+            f"This is a hypothesis-ranking result, not a decision about synthesis or experimental testing."
         )
-        recommendations.append(f"Deprioritize {name_display} from active {target_name} lead discovery pipeline.")
-        recommendations.append("Screen alternative chemotypes with demonstrated active-site shape complementarity.")
-        recommendations.append("Verify whether apparent drug-likeness is driven solely by generic oral bioavailability.")
+        recommendations.append(f"Deprioritize {name_display} in the current rule-based {target_name} review queue.")
+        recommendations.append("Review alternative chemotypes and the assumptions behind the scoring configuration.")
+        recommendations.append("Use experimental data before making a development decision.")
 
     elif "alert" in str(ames).lower() or "high" in str(herg).lower() or (logs and logs < -5.5) or violations >= 2:
         action = DecisionAction.OPTIMIZE_PHARMACOKINETICS
         status = DecisionStatus.CAUTION
         action_label = "Prioritize for Lead Optimization"
         exec_summary = (
-            f"{name_display} shows promising primary binding interaction against {target_name} (MIIS {score:.1f}/100), "
-            f"but presents specific preclinical pharmacokinetic/safety bottlenecks that must be resolved prior to animal studies."
+            f"{name_display} has a favorable rule-based prioritization profile for {target_name} (MIIS {score:.1f}/100), "
+            f"with screening flags that warrant hypothesis review."
         )
         if "alert" in str(ames).lower():
             recommendations.append("Perform bioisosteric replacement on aromatic amines / nitro groups to eliminate mutagenicity alert.")
@@ -226,33 +227,32 @@ def generate_scientific_decision(
             recommendations.append("Reduce basicity (pKa) or introduce polar groups to attenuate hERG channel liability.")
         if logs and logs < -5.5:
             recommendations.append("Incorporate solubilizing polar heterocycles (e.g. morpholine, piperazine) to improve aqueous LogS.")
-        recommendations.append(f"Synthesize 3-5 structural analogues and re-profile in {target_name} enzymatic assays.")
+        recommendations.append("Validate any safety or potency hypothesis with appropriate experimental evidence.")
 
     elif s_aff < 65.0 or s_dock < 60.0 or score < 68.0:
         action = DecisionAction.STRUCTURAL_MODIFICATION_REQUIRED
         status = DecisionStatus.QUALIFIED
         action_label = "Structural Modification Required"
         exec_summary = (
-            f"{name_display} demonstrates moderate target engagement with {target_name} (MIIS {score:.1f}/100), "
-            f"but requires active-site structure-activity relationship (SAR) optimization to reach nanomolar potency."
+            f"{name_display} has a moderate rule-based prioritization score for {target_name} (MIIS {score:.1f}/100). "
+            f"Use the result to guide an exploratory structural review, not to infer potency."
         )
         recommendations.append(f"Perform Matched Molecular Pair (MMP) analysis to identify potency-enhancing R-group modifications.")
         recommendations.append(f"Optimize hydrogen-bonding network within the {target_name} catalytic binding pocket.")
         recommendations.append("Conduct conformational ensemble docking to explore alternative binding modes.")
 
     elif score >= 75.0 and confidence >= 0.75:
-        action = DecisionAction.ADVANCE_TO_IN_VITRO
+        action = DecisionAction.HIGH_PRIORITY_HYPOTHESIS_REVIEW
         status = DecisionStatus.RECOMMENDED
-        action_label = "Advance to in vitro Enzymatic & Cellular Assays"
+        action_label = "High-Priority Hypothesis Review"
         exec_summary = (
-            f"{name_display} demonstrates strong target engagement, excellent structural complementarity, "
-            f"and a favorable preclinical safety profile for {target_name} (MIIS {score:.1f}/100, confidence {round(confidence * 100)}%). "
-            f"Highly recommended as a lead candidate for experimental validation."
+            f"{name_display} ranks highly under the current transparent rule configuration for {target_name} "
+            f"(MIIS {score:.1f}/100, displayed certainty {round(confidence * 100)}%). "
+            f"This is a prioritization rationale, not evidence of target engagement, safety, or experimental readiness."
         )
-        recommendations.append(f"Order/synthesize dry powder for 10-point dose-response IC50 determination against recombinant {target_name}.")
-        recommendations.append("Conduct Surface Plasmon Resonance (SPR) or Isothermal Titration Calorimetry (ITC) for binding kinetics (Kd, kon, koff).")
-        recommendations.append(f"Profile cellular target engagement and target-mediated phenotypic response in relevant disease models.")
-        recommendations.append(f"Run counter-screening panel against related {t_class} family members to establish selectivity index.")
+        recommendations.append("Review the method badges, provenance and assumptions before interpreting this rank.")
+        recommendations.append("Use independent experimental data before selecting a compound for development work.")
+        recommendations.append("Treat structural and selectivity outputs as exploratory hypotheses.")
 
     else:
         action = DecisionAction.COUNTER_SCREEN_SELECTIVITY
@@ -260,19 +260,19 @@ def generate_scientific_decision(
         action_label = "Screen for Target Selectivity"
         exec_summary = (
             f"{name_display} displays favorable overall properties against {target_name} (MIIS {score:.1f}/100). "
-            f"Advance to broad kinome / proteome counter-screening to confirm on-target selectivity."
+            f"Use this rank to decide whether a broader evidence review is warranted; selectivity is unverified."
         )
-        recommendations.append(f"Conduct broad panel profiling across {t_class} homologues to determine selectivity window.")
-        recommendations.append("Confirm binding pose through X-ray crystallography or Cryo-EM co-structure determination.")
-        recommendations.append("Initiate in vitro metabolic stability profiling (microsomal clearance t1/2).")
+        recommendations.append("Compare results against trusted external evidence and experimental data where available.")
+        recommendations.append("Do not treat illustrative 3D annotations as a confirmed binding pose.")
+        recommendations.append("Document uncertainty before communicating candidate recommendations.")
 
     # Mechanistic Rationale
     mechanistic_rationale = (
         f"Target-Class Context: {target_name} is classified as a {t_class}. "
-        f"Computational evidence indicates an engagement score of {engagement_score:.1f}/100 "
+        f"The rule configuration produced an engagement score of {engagement_score:.1f}/100 "
         f"and molecular quality score of {quality_score:.1f}/100. "
-        f"{'Structural interactions are mediated by key active-site contacts.' if hbonds > 0 else 'Interactions are predominantly hydrophobic/van der Waals driven.'} "
-        f"Decision reflects multi-modal concordance between sequence affinity and 3D docking free energy."
+        f"{'Illustrative contact annotations include putative active-site contacts.' if hbonds > 0 else 'Illustrative annotations are predominantly hydrophobic/van der Waals oriented.'} "
+        f"Decision reflects concordance among exploratory sequence, descriptor and structural-context signals."
     ) if (engagement_score is not None and quality_score is not None) else (
         f"Target-Class Context: {target_name} ({t_class}). "
         f"Decision synthesized from normalized affinity ({s_aff:.0f}/100), docking ({s_dock:.0f}/100), "

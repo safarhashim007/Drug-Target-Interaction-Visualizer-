@@ -372,6 +372,8 @@ class TestADMETInferencePipeline:
         result = predict_admet("CC(=O)OC1=CC=CC=C1C(=O)O")
         assert "predictions" in result
         assert "summary" in result
+        assert result["provenance"]["status"] == "exploratory_nonvalidated"
+        assert "synthetic" in result["provenance"]["artifacts"]["solubility"]["data_origin"].lower()
 
         preds = result["predictions"]
         assert "solubility" in preds

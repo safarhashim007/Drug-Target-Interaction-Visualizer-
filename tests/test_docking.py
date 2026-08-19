@@ -92,14 +92,16 @@ class TestDockingEngines:
         res = engine.dock("RECEPTOR_PDBQT", "LIGAND_PDBQT", {"center": [24.5, 12.3, 45.1]})
         assert res["binding_energy"] <= -4.0
         assert res["pose_rank"] == 1
-        assert "Vina" in res["engine"]
+        assert "native Vina not executed" in res["engine"]
+        assert res["is_fallback"] is True
 
     def test_gnina_engine(self) -> None:
         """PlaceholderGninaEngine returns CNN binding energy score."""
         engine = PlaceholderGninaEngine()
         res = engine.dock("RECEPTOR_PDBQT", "LIGAND_PDBQT", {"center": [24.5, 12.3, 45.1]})
         assert res["binding_energy"] <= -5.0
-        assert "GNINA" in res["engine"]
+        assert "native GNINA not executed" in res["engine"]
+        assert res["is_fallback"] is True
 
 
 class TestPoseAnalysis:
@@ -142,8 +144,9 @@ class TestDockingWorkflow:
         }
         summary = generate_docking_summary(p, lig, d, i)
         assert "EGFR" in summary
-        assert "-9.4 kcal/mol" in summary
+        assert "reference score of -9.4" in summary
         assert "MET793" in summary
+        assert "not a native docking energy" in summary
 
 
 class TestMolecularDockingAPIEndpoint:

@@ -1,4 +1,6 @@
-# Scientific Benchmark & Validation Report: MIIS-1.0 vs MIIS-1.1 vs MSI vs MIIS-1.2
+# Historical (Retracted) MIIS Benchmark Claims: MIIS-1.0 vs MIIS-1.1 vs MSI vs MIIS-1.2
+
+> **RETRACTED AS PERFORMANCE EVIDENCE (2026-08-20).** The reported separation, false-positive, and decision claims are not supported by a proper external validation protocol or by the current heuristic/fallback implementations. Treat this file as historical development material only; do not use it as scientific, commercial, investor, academic, or regulatory evidence.
 
 ## 1. Executive Summary
 

@@ -6,6 +6,7 @@ Currently uses deterministic k-mer composition frequency embedding, designed for
 drop-in replacement with ESM-2, ProtBERT, or ProteinMPNN deep learning models.
 """
 
+import hashlib
 from typing import List, Optional, cast
 
 import numpy as np
@@ -50,8 +51,9 @@ def generate_protein_embedding(
     length = len(clean_seq)
     aa_vector = np.array([clean_seq.count(aa) / length for aa in AMINO_ACIDS], dtype=np.float64)
 
-    # Generate pseudo-random deterministic projection matrix derived from sequence hash
-    seed = abs(hash(clean_seq)) % (2**31 - 1)
+    # Generate a process-stable pseudo-random projection matrix from SHA-256.
+    # Python's built-in hash is intentionally randomized between interpreter runs.
+    seed = int.from_bytes(hashlib.sha256(clean_seq.encode("utf-8")).digest()[:8], "big") % (2**31 - 1)
     rng = np.random.RandomState(seed)
     projection_matrix = rng.normal(0.0, 1.0, size=(len(AMINO_ACIDS), embedding_dim))
 

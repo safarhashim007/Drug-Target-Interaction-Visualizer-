@@ -18,12 +18,45 @@ from ai.admet import (
     predict_solubility,
 )
 from ai.feature_engineering import extract_features
+from ai.model_loader import get_model_metadata
 from ai.preprocessing import preprocess_feature_vector
 from services.descriptor_service import parse_smiles
 from utils.logger import get_logger, log_structured
 from utils.profiler import profile_function
 
 logger = get_logger(__name__)
+
+
+def _build_admet_provenance() -> Dict[str, Any]:
+    """Expose artifact origin and validation limits with every ADMET result."""
+    artifact_names = ("solubility", "bbb", "hia", "ames", "herg", "bioavailability")
+    artifacts: Dict[str, Dict[str, Any]] = {}
+    for name in artifact_names:
+        metadata = get_model_metadata(name)
+        if metadata is None:
+            artifacts[name] = {
+                "artifact_loaded": False,
+                "method": "Rule or structural-alert screen",
+                "data_origin": "No model artifact bundled",
+                "validation_status": "Not externally validated",
+            }
+        else:
+            artifacts[name] = {
+                "artifact_loaded": True,
+                "method": metadata.algorithm,
+                "data_origin": metadata.data_origin,
+                "validation_status": metadata.validation_status,
+            }
+
+    return {
+        "status": "exploratory_nonvalidated",
+        "artifacts": artifacts,
+        "limitations": [
+            "Bundled solubility and BBB artifacts were trained on synthetic, rule-derived data; they are not MoleculeNet-trained models.",
+            "All other endpoints use transparent rules or structural alerts because no trained artifact is bundled.",
+            "Displayed confidence values are internal heuristic scores, not calibrated uncertainty or safety evidence.",
+        ],
+    }
 
 
 @profile_function(operation="predict_admet")
@@ -62,6 +95,7 @@ def predict_admet(smiles: str) -> Dict[str, Any]:
     result: Dict[str, Any] = {
         "predictions": predictions,
         "summary": summary,
+        "provenance": _build_admet_provenance(),
     }
 
     log_structured(

@@ -1,8 +1,19 @@
-# MIIS-1.0 Scientific Validation Framework
+# MIIS-1.0 Internal Engineering Check Framework
+
+> **Status: not a scientific validation study.** The bundled dataset has only 25 mixed-endpoint pairs, no held-out split, and uses product inputs that include exploratory rules and nonvalidated artifacts. Its outputs are regression checks for pipeline wiring, not evidence of predictive performance, calibration, docking quality, or commercial scientific claims.
 
 This package provides an end-to-end, reproducible scientific validation and benchmarking framework for the **Molevia Interaction Intelligence Score (MIIS-1.0)**.
 
-The framework operates independently of the production intelligence engine (`intelligence/`), ensuring that all production scoring rules, weights, and API endpoints remain unaltered while enabling rigorous empirical evaluation against experimentally verified bioactivity benchmarks.
+The framework operates independently of the production intelligence engine (`intelligence/`) and helps detect implementation regressions. It does not establish empirical generalization against a fit-for-purpose external benchmark.
+
+## Separate real-data affinity baseline
+
+A research-only pKi baseline and its scaffold-disjoint held-out evaluation are
+documented in [REAL_AFFINITY_BASELINE_REPORT.md](REAL_AFFINITY_BASELINE_REPORT.md).
+It is deliberately separate from the MIIS engineering check and is not loaded by
+the application runtime. The downloaded BindingDB validation package was audited
+and rejected as an external evaluation source because it includes exact training
+records; see [bindingdb_validation_package_audit.json](results/bindingdb_validation_package_audit.json).
 
 ---
 
@@ -41,7 +52,7 @@ python3 validation/data_preparation.py
 ```
 
 ### 2. Execute Molevia Pipeline Predictions
-Runs the real Molevia computational models (sequence-based affinity, AutoDock Vina docking, multi-parameter ADMET neural networks, descriptors, and target metadata) and feeds model outputs into production `MIIS-1.0`.
+Runs Molevia's current exploratory screens, 3D viewer-context reference, descriptors, and target metadata through production `MIIS-1.0`. Native AutoDock Vina, sequence-affinity ML and ADMET neural networks are not bundled or executed.
 ```bash
 python3 validation/run_benchmark.py
 ```

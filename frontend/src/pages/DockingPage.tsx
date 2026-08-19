@@ -65,9 +65,8 @@ export const DockingPage: React.FC = () => {
   const viewer = data?.viewer || {};
   const summary = data?.summary || '';
 
-  const bestEnergy = docking.binding_energy ?? docking.best_pose?.binding_energy_kcal ?? -8.5;
-  const engineName = docking.engine || 'AutoDock Vina v1.2.5';
-  const confidence = docking.confidence ? `${(docking.confidence * 100).toFixed(0)}%` : '92%';
+  const referenceScore = docking.binding_energy ?? docking.best_pose?.binding_energy_kcal ?? '—';
+  const engineName = docking.engine || 'Empirical structural-screening reference';
 
   return (
     <div className="space-y-6 pb-12">
@@ -77,10 +76,10 @@ export const DockingPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <Box className="w-4 h-4 text-emerald-600" />
-              <h2 className="text-base font-bold text-gray-900">Molecular Docking (AutoDock Vina)</h2>
+              <h2 className="text-base font-bold text-gray-900">3D Structural Context</h2>
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
-              Ligand-receptor pose conformation, grid-box active site scoring, and binding affinity free energy.
+              RDKit conformer and receptor visualisation with an explicitly labelled exploratory reference score. Native docking is not executed.
             </p>
           </div>
 
@@ -130,7 +129,7 @@ export const DockingPage: React.FC = () => {
             disabled={loading || !customSmiles.trim()}
             className="px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 text-white text-xs font-semibold rounded-xl shadow-sm transition-all"
           >
-            {loading ? 'Docking…' : 'Run Docking'}
+            {loading ? 'Preparing…' : 'Prepare 3D Context'}
           </button>
         </form>
       </div>
@@ -138,8 +137,8 @@ export const DockingPage: React.FC = () => {
       {loading && (
         <div className="glass-panel flex flex-col items-center justify-center h-64 space-y-3">
           <Sparkles className="w-5 h-5 animate-spin text-emerald-600" />
-          <p className="text-sm font-semibold text-gray-800">Running AutoDock Vina Engine…</p>
-          <p className="text-xs text-gray-400">Docking ligand conformers into receptor active site pocket</p>
+          <p className="text-sm font-semibold text-gray-800">Preparing 3D Structural Context…</p>
+          <p className="text-xs text-gray-400">Generating a conformer, receptor viewer and illustrative annotations</p>
         </div>
       )}
 
@@ -164,13 +163,13 @@ export const DockingPage: React.FC = () => {
               <div>
                 <div className="pb-3 border-b border-gray-100 flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-bold text-gray-900">3D Active Site Pose Complex</h3>
+                    <h3 className="text-sm font-bold text-gray-900">3D Receptor–Ligand Viewer</h3>
                     <p className="text-xs text-gray-400 mt-0.5 font-mono">
                       Receptor: {protein.symbol} (PDB: {protein.pdb_id})
                     </p>
                   </div>
                   <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-md text-xs font-mono font-bold">
-                    ΔG = {bestEnergy} kcal/mol
+                    Reference score: {referenceScore}
                   </span>
                 </div>
                 <div className="w-full h-[440px] sm:h-[480px] lg:h-[500px] bg-slate-950 rounded-2xl overflow-hidden mt-3 border border-slate-800 shadow-inner">
@@ -186,23 +185,22 @@ export const DockingPage: React.FC = () => {
 
             {/* Docking Scores & Parameters */}
             <div className="space-y-4">
-              {/* Binding energy tile */}
+              {/* Reference score tile */}
               <div className="glass-panel p-5">
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Binding Free Energy (ΔG)</p>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Exploratory Reference Score</p>
                 <p className="text-4xl font-bold text-gray-900 tracking-tight font-mono mt-2">
-                  {bestEnergy}
-                  <span className="text-sm font-normal text-gray-400 ml-1.5 font-sans">kcal/mol</span>
+                  {referenceScore}
                 </p>
                 <div className="mt-3 flex items-center justify-between">
                   <span className="text-xs text-emerald-700 font-semibold">{engineName}</span>
-                  <span className="text-xs text-gray-400 font-mono">Conf: {confidence}</span>
+                  <span className="text-xs text-gray-400 font-mono">Not a docking energy</span>
                 </div>
               </div>
 
               {/* Pose metadata table */}
               <div className="glass-panel overflow-hidden">
                 <div className="px-4 py-3 border-b border-gray-100">
-                  <h4 className="text-xs font-bold text-gray-900">Pose Parameters</h4>
+                  <h4 className="text-xs font-bold text-gray-900">Viewer Parameters</h4>
                 </div>
                 <div className="divide-y divide-gray-50">
                   {[
@@ -222,7 +220,7 @@ export const DockingPage: React.FC = () => {
 
           {/* Binding pocket contacts */}
           <div className="glass-panel p-5 space-y-3">
-            <h3 className="text-sm font-bold text-gray-900">Binding Pocket Contact Residues</h3>
+            <h3 className="text-sm font-bold text-gray-900">Illustrative Proximity Annotations</h3>
             {interactions.hydrogen_bonds && interactions.hydrogen_bonds.length > 0 ? (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {interactions.hydrogen_bonds.map((hb: any, i: number) => (
@@ -234,7 +232,7 @@ export const DockingPage: React.FC = () => {
               </div>
             ) : (
               <p className="text-xs text-gray-500">
-                Hydrophobic interactions and steric shape complementarity form the primary binding surface.
+                No experimentally confirmed contacts are inferred by this viewer workflow.
               </p>
             )}
           </div>
@@ -244,27 +242,27 @@ export const DockingPage: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-emerald-100">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-emerald-600 stroke-[2.5]" />
-                <h3 className="text-base font-bold text-gray-900">Structural Docking Summary</h3>
+                <h3 className="text-base font-bold text-gray-900">Structural Context Summary</h3>
               </div>
               <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-2xs">
-                ΔG = {bestEnergy} kcal/mol
+                Exploratory viewer
               </span>
             </div>
 
             <p className="text-[13.5px] text-gray-800 leading-relaxed font-normal">
               {summary || (
-                `Molecular docking simulation via ${engineName} resolved a top binding pose with binding free energy of ${bestEnergy} kcal/mol against receptor ${protein.symbol} (PDB: ${protein.pdb_id}). Conformational analysis reveals ${interactions.hydrogen_bonds?.length ? `${interactions.hydrogen_bonds.length} stabilizing hydrogen bond contacts with active-site residues` : 'steric shape complementarity and hydrophobic interactions driving energetic affinity'}, indicating high structural pose stability.`
+                `The viewer prepared a ligand conformer and receptor context for ${protein.symbol} (PDB: ${protein.pdb_id}). ${engineName} produced an exploratory reference score of ${referenceScore}; native docking was not run and the displayed annotations do not confirm a binding pose or contacts.`
               )}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-emerald-100 text-xs">
               <div className="p-3.5 rounded-xl bg-emerald-50/90 border border-emerald-200/90 space-y-1 shadow-2xs">
-                <p className="text-[10.5px] text-emerald-800 uppercase font-bold tracking-wider">Binding Free Energy (ΔG)</p>
-                <p className="text-gray-900 font-bold font-mono text-xs sm:text-sm">{bestEnergy} kcal/mol <span className="text-xs text-gray-500 font-sans">({confidence})</span></p>
+                <p className="text-[10.5px] text-emerald-800 uppercase font-bold tracking-wider">Reference Score</p>
+                <p className="text-gray-900 font-bold font-mono text-xs sm:text-sm">{referenceScore} <span className="text-xs text-gray-500 font-sans">(not ΔG)</span></p>
               </div>
               <div className="p-3.5 rounded-xl bg-emerald-50/90 border border-emerald-200/90 space-y-1 shadow-2xs">
-                <p className="text-[10.5px] text-emerald-800 uppercase font-bold tracking-wider">Active Pocket Contacts</p>
-                <p className="text-gray-900 font-bold text-xs sm:text-sm">{interactions.hydrogen_bonds?.length ? `${interactions.hydrogen_bonds.length} H-Bonds Detected` : 'Hydrophobic Driven'}</p>
+                <p className="text-[10.5px] text-emerald-800 uppercase font-bold tracking-wider">Annotations</p>
+                <p className="text-gray-900 font-bold text-xs sm:text-sm">{interactions.hydrogen_bonds?.length ? `${interactions.hydrogen_bonds.length} illustrative labels` : 'Viewer context only'}</p>
               </div>
               <div className="p-3.5 rounded-xl bg-emerald-50/90 border border-emerald-200/90 space-y-1 shadow-2xs">
                 <p className="text-[10.5px] text-emerald-800 uppercase font-bold tracking-wider">Target Resolution</p>

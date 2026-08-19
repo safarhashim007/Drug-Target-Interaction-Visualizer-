@@ -1,4 +1,4 @@
-# Molevia AI — AI Drug Discovery & Molecular Intelligence Platform
+# Molevia AI — Evidence-Aware Molecular Prioritization Workspace
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 [![React 19](https://img.shields.io/badge/react-19-61dafb.svg)](https://react.dev/)
@@ -6,9 +6,10 @@
 [![TailwindCSS](https://img.shields.io/badge/tailwindcss-4.0-38bdf8.svg)](https://tailwindcss.com/)
 [![Render Deployable](https://img.shields.io/badge/deploy-Render-46E3B7.svg)](https://render.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Coverage: 94%](https://img.shields.io/badge/coverage-94%25-brightgreen.svg)](htmlcov/index.html)
 
-**Molevia AI** is an AI-assisted in silico drug discovery workspace that transforms complex molecular analysis into explainable, structured scientific insights.
+**Molevia AI** is an evidence-aware molecular prioritization workspace for organising descriptors, public-source context, 3D visualisation and transparent exploratory rules. It is not a substitute for experimentally validated affinity, docking, ADMET or selectivity evidence.
+
+> **Research-beta status.** Molevia supports transparent hypothesis prioritisation and demonstration workflows. Its affinity research baseline is not loaded in the app, native Vina/GNINA execution is not bundled, and all computational outputs require expert and experimental review. See [product readiness](docs/FINAL_PRODUCT_READINESS.md).
 
 ---
 
@@ -23,10 +24,10 @@ Early-stage drug discovery is slowed down by fragmented computational tools, hig
 **Molevia AI** unifies the entire computational discovery pipeline into a single, cohesive scientific workstation:
 
 - 🔬 **Compound Analysis & Descriptors**: Instant canonical SMILES resolution, PubChem lookup, and RDKit physicochemical descriptors (MW, LogP, TPSA, HBD, HBA, Rotatable Bonds).
-- 🎯 **Drug-Target Interaction Visualization**: Multi-modal target affinity scoring ($pK_d$), binding probability estimation, and 50-target protein virtual screening.
-- 🧬 **3D Active Site & Conformer Viewer**: Interactive 3Dmol.js rendering supporting ETKDGv3 conformers, PDB active sites, and AutoDock Vina binding poses.
-- 🧪 **ADMET Insights**: Multi-parameter pharmacokinetic profiling covering ESOL aqueous solubility, Blood-Brain Barrier (BBB) permeability, Ames mutagenicity, and hERG safety.
-- 📄 **AI Research Report Generator**: One-click synthesis of molecular properties, target interactions, ADMET risk profiles, and actionable medicinal chemistry recommendations with export to Markdown, CSV, JSON, and PDF.
+- 🎯 **Compound–Target Screening Signals**: Transparent descriptor-based comparisons and curated-target exploration for hypothesis review.
+- 🧬 **3D Active Site & Conformer Viewer**: Interactive 3Dmol.js rendering of RDKit conformers and PDB-derived receptor context. Native docking is not bundled or executed.
+- 🧪 **Exploratory ADMET Flags**: ESOL and medicinal-chemistry rule-based screens, labelled with their method and limitations.
+- 📄 **Research Report Generator**: One-click synthesis of molecular properties, source context and exploratory-screening outputs, with export to Markdown, CSV, JSON and PDF.
 - 🕸️ **Biomedical Knowledge Graph**: 2-hop heterogeneous biological network exploration for drug repurposing across diseases and clinical indications.
 
 ---
@@ -48,8 +49,8 @@ Early-stage drug discovery is slowed down by fragmented computational tools, hig
        ┌──────────────────────┼──────────────────────┐
        ▼                      ▼                      ▼
 +--------------+      +--------------+      +------------------+
-| RDKit Engine |      | ML Inference |      | 3D Docking Engine|
-| (Descriptors)|      | (ADMET/ESOL) |      | (AutoDock Vina)  |
+| RDKit Engine |      | Rule Screens |      | 3D Context Viewer|
+| (Descriptors)|      | (ADMET/ESOL) |      | (No native docking)|
 +--------------+      +--------------+      +------------------+
        │                      │                      │
        └──────────────────────┼──────────────────────┘
@@ -67,7 +68,10 @@ Early-stage drug discovery is slowed down by fragmented computational tools, hig
 
 Molevia AI is pre-configured for instant zero-configuration deployment on [Render](https://render.com) via Docker.
 
-### 1-Click / Blueprint Deployment
+### Deployment configuration
+
+The repository includes Render/Docker configuration. A live deployment has not
+been verified as part of the research-beta release.
 
 1. Fork or push this repository to GitHub.
 2. In Render, create a new **Web Service** and select your GitHub repository.
@@ -87,8 +91,8 @@ Molevia AI is pre-configured for instant zero-configuration deployment on [Rende
 #### 1. Backend Setup (Python 3.11+)
 ```bash
 # Clone the repository
-git clone https://github.com/username/Drug-Target-Interaction-Visualizer.git
-cd Drug-Target-Interaction-Visualizer
+git clone https://github.com/safarhashim007/Drug-Target-Interaction-Visualizer-.git
+cd Drug-Target-Interaction-Visualizer-
 
 # Create and activate virtual environment
 python3 -m venv venv
@@ -127,10 +131,10 @@ Access the application at `http://localhost:80`.
 |---|---|---|
 | `POST` | `/api/v1/analyze` | Full compound descriptor & target analysis pipeline |
 | `GET` | `/api/v1/compound` | PubChem identifier lookup by name or SMILES |
-| `POST` | `/api/v1/predict-admet` | Predict ESOL solubility, BBB permeability, Ames & toxicity |
-| `POST` | `/api/v1/predict-affinity` | Predict $pK_d$ binding affinity against target protein |
-| `POST` | `/api/v1/screen-targets` | Virtual screening against 50 curated protein targets |
-| `POST` | `/api/v1/dock-molecule` | AutoDock Vina 3D structural docking & pose analysis |
+| `POST` | `/api/v1/predict-admet` | Return labelled exploratory ADMET screening flags |
+| `POST` | `/api/v1/predict-affinity` | Return an exploratory compound–target screening signal |
+| `POST` | `/api/v1/screen-targets` | Explore a curated protein-target panel with method limitations |
+| `POST` | `/api/v1/dock-molecule` | Prepare a 3D viewer context and empirical reference score; no native docking |
 | `POST` | `/api/v1/repurpose-drug` | Multi-vector disease candidate repurposing |
 | `POST` | `/api/v1/optimize-lead` | Pareto multi-objective optimization & bioisosteres |
 | `GET` | `/api/v1/graph-statistics` | Biomedical Knowledge Graph node & edge metrics |
@@ -143,7 +147,7 @@ Access the application at `http://localhost:80`.
 Verify complete test suite and code health:
 
 ```bash
-# 1. Run all Backend Unit & Integration Tests (283 tests)
+# 1. Run all backend unit and integration tests
 python3 -m pytest tests/ -v
 
 # 2. Build Frontend Production Bundle
@@ -156,6 +160,10 @@ npm run build
 ## ⚠️ Scientific Disclaimer
 
 > **Molevia AI provides computational research assistance.** Predictions, scoring metrics, and generated insights are intended for preliminary in silico screening and research exploration. All computational hypotheses require formal in vitro and experimental validation.
+
+For the current real-data baseline, exact held-out metrics, source provenance and
+release gates, see [the readiness report](docs/FINAL_PRODUCT_READINESS.md) and
+[the affinity baseline report](validation/REAL_AFFINITY_BASELINE_REPORT.md).
 
 ---
 

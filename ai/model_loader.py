@@ -35,6 +35,8 @@ class ModelMetadata:
     training_date: str
     metrics: Dict[str, float]
     prediction_source: str = "Machine Learning"
+    data_origin: str = "unknown"
+    validation_status: str = "not documented"
 
 
 @dataclass
@@ -167,6 +169,12 @@ def get_model(name: str) -> Optional[Any]:
     if res is not None:
         return res[0]
     return None
+
+
+def get_model_metadata(name: str) -> Optional[ModelMetadata]:
+    """Return metadata for an available artifact, loading it if necessary."""
+    res = global_model_registry.get_model(name)
+    return res[1] if res is not None else None
 
 
 def load_model(name: str) -> Optional[Any]:

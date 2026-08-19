@@ -12,6 +12,7 @@ from intelligence.models import ScoringVersion
 from intelligence.scoring import calculate_miis
 from intelligence.target_profiles import TargetClass, resolve_target_class
 from validation.evaluate_miis_1_1 import (
+    _extract_structural_reference_score,
     calculate_metrics_for_method,
     run_v10_and_v11_benchmark,
 )
@@ -72,6 +73,11 @@ def test_benchmark_reproducibility():
     assert m1["spearman_ci"] == m2["spearman_ci"]
     assert m1["roc_auc"] == m2["roc_auc"]
     assert m1["ef_10"] == m2["ef_10"]
+
+
+def test_structural_reference_uses_nested_docking_payload():
+    """Regression guard against silently substituting a constant missing-score default."""
+    assert _extract_structural_reference_score({"docking": {"binding_energy": -7.4}}) == -7.4
 
 
 def test_no_experimental_affinity_leakage():

@@ -1,12 +1,14 @@
 """
-MIIS-1.1 Scientific Re-Benchmark & Comparative Evaluation Engine.
+MIIS-1.1 Internal Engineering Check.
 
 Executes objective evaluation comparing:
 1. Docking-only baseline
 2. MIIS-1.0 (generic multi-modal additive scoring)
 3. MIIS-1.1 (target-aware hierarchical evidence fusion and gating)
 
-Evaluates on the exact same 25-compound benchmark dataset, calculating identical
+Runs a small, mixed-endpoint, in-sample dataset through the product for regression
+checks. It is not an external validation study and must not be used for scientific
+performance, calibration, docking, or generalization claims. It calculates identical
 Spearman rho, Pearson r, ROC-AUC, PR-AUC, F1, EF@1%, EF@5%, EF@10% metrics
 using 1,000 bootstrap iterations (seed=42, 95% CIs).
 """
@@ -60,13 +62,29 @@ if not logger.handlers:
 BENCHMARK_CSV = BASE_DIR / "data" / "validation" / "processed" / "benchmark.csv"
 RESULTS_DIR = BASE_DIR / "validation" / "results"
 FIGURES_DIR = RESULTS_DIR / "figures" / "miis_v11"
+INTERNAL_CHECK_NOTE = (
+    "Internal regression check only: N=25 mixed endpoints, no held-out split, "
+    "and nonvalidated exploratory inputs. Not scientific validation."
+)
+
+
+def _extract_structural_reference_score(docking_result: Dict[str, Any]) -> float:
+    """Read the actual nested reference returned by ``dock_molecule``.
+
+    The current product does not execute native docking, so this value is retained
+    only to test pipeline wiring and must never be presented as a docking baseline.
+    """
+    docking_payload = docking_result.get("docking")
+    if not isinstance(docking_payload, dict) or "binding_energy" not in docking_payload:
+        raise ValueError("dock_molecule returned no nested structural reference score")
+    return float(docking_payload["binding_energy"])
 
 
 def run_v10_and_v11_benchmark(
     benchmark_csv_path: Path = BENCHMARK_CSV,
 ) -> Tuple[pd.DataFrame, List[Dict[str, Any]]]:
     """
-    Run all 25 benchmark compounds through docking baseline, MIIS-1.0, and MIIS-1.1.
+    Run the small internal dataset through structural-context wiring, MIIS-1.0 and MIIS-1.1.
     """
     logger.info(f"Loading benchmark dataset from: {benchmark_csv_path}")
     with open(benchmark_csv_path, "r", encoding="utf-8") as f:
@@ -95,8 +113,9 @@ def run_v10_and_v11_benchmark(
         docking_data = dock_molecule(smiles, target_symbol)
         admet_data = predict_admet(smiles)
 
-        # Docking-only score: convert binding energy kcal/mol to positive score (-1.0 * energy)
-        dock_energy = docking_data.get("binding_energy", -6.0)
+        # Pipeline check only: dock_molecule returns the reference under ``docking``.
+        # Native docking is not executed, so this is not a docking-only baseline.
+        dock_energy = _extract_structural_reference_score(docking_data)
         docking_score = -1.0 * float(dock_energy)
 
         # 1. MIIS-1.0
@@ -130,6 +149,8 @@ def run_v10_and_v11_benchmark(
         row = {
             "compound": compound_name,
             "target": target_symbol,
+            "evaluation_status": "internal_engineering_check_not_validation",
+            "evaluation_note": INTERNAL_CHECK_NOTE,
             "experimental_affinity": exp_affinity,
             "experimental_class": bioactivity_class,
             "docking_score": round(docking_score, 2),
@@ -149,6 +170,8 @@ def run_v10_and_v11_benchmark(
         rows.append(row)
 
     df = pd.DataFrame(rows)
+    df.attrs["evaluation_status"] = "internal_engineering_check_not_validation"
+    df.attrs["evaluation_note"] = INTERNAL_CHECK_NOTE
     return df, rows
 
 
@@ -484,9 +507,10 @@ def main():
 
     # Print summary table
     print("\n" + "=" * 80)
-    print("SCIENTIFIC BENCHMARK METRIC COMPARISON: DOCKING vs MIIS-1.0 vs MIIS-1.1")
+    print("INTERNAL ENGINEERING CHECK: STRUCTURAL REFERENCE vs MIIS-1.0 vs MIIS-1.1")
     print("=" * 80)
-    print(f"{'Metric':<18} | {'Docking Only':<20} | {'MIIS-1.0':<20} | {'MIIS-1.1':<20}")
+    print(INTERNAL_CHECK_NOTE)
+    print(f"{'Metric':<18} | {'Structural Ref.':<20} | {'MIIS-1.0':<20} | {'MIIS-1.1':<20}")
     print("-" * 80)
     for k in ["spearman", "pearson", "roc_auc", "pr_auc", "f1", "ef_10"]:
         if k in ["spearman", "pearson", "roc_auc", "pr_auc", "f1", "ef_10"]:

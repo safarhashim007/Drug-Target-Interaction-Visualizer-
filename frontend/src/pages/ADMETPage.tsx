@@ -27,8 +27,8 @@ export const ADMETPage: React.FC = () => {
       const bbb = res?.predictions?.bbb?.prediction ?? 'N/A';
       addNotification({
         type: 'alert',
-        title: 'ADMET Pharmacokinetics Profiled',
-        description: `ESOL Solubility LogS: ${logs}, BBB Permeability: ${bbb} for ${input}.`,
+        title: 'Exploratory ADMET Screen Complete',
+        description: `Screening flags: LogS ${logs}, BBB ${bbb} for ${input}. These are not validated safety predictions.`,
         actionPath: '/admet',
         actionLabel: 'View ADMET',
       });
@@ -73,10 +73,10 @@ export const ADMETPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <Pill className="w-4 h-4 text-emerald-600" />
-              <h2 className="text-base font-bold text-gray-900">ADMET Pharmacokinetics & Toxicity</h2>
+              <h2 className="text-base font-bold text-gray-900">Exploratory ADMET Screens</h2>
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
-              Absorption, Distribution, Metabolism, Excretion, and Toxicity prediction models.
+              Transparent rules and clearly labelled bundled artifacts; not validated pharmacokinetic or safety evidence.
             </p>
           </div>
         </div>
@@ -102,8 +102,8 @@ export const ADMETPage: React.FC = () => {
       {loading && (
         <div className="glass-panel flex flex-col items-center justify-center h-64 space-y-3">
           <Sparkles className="w-5 h-5 animate-spin text-emerald-600" />
-          <p className="text-sm font-semibold text-gray-800">Computing ADMET Risk Profile…</p>
-          <p className="text-xs text-gray-400">Evaluating absorption, BBB permeability, metabolic clearance, and cardiotoxicity</p>
+          <p className="text-sm font-semibold text-gray-800">Running exploratory ADMET screens…</p>
+          <p className="text-xs text-gray-400">Computing descriptor rules, structural alerts and labelled artifact outputs</p>
         </div>
       )}
 
@@ -121,6 +121,11 @@ export const ADMETPage: React.FC = () => {
 
       {!loading && !error && data && (
         <div className="space-y-6 animate-in fade-in duration-300">
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 space-y-2">
+            <p className="font-bold">Exploratory output — not a validated ADMET or safety prediction.</p>
+            <p>{data.provenance?.limitations?.[0] || 'Review method provenance before using these flags.'}</p>
+            <p className="text-amber-800">Solubility: {data.provenance?.artifacts?.solubility?.data_origin || 'method not recorded'} · BBB: {data.provenance?.artifacts?.bbb?.data_origin || 'method not recorded'}</p>
+          </div>
           {/* Primary Metric Tiles */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {[
@@ -155,7 +160,7 @@ export const ADMETPage: React.FC = () => {
                   <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-800 border border-red-200'}`}>
                     {badge}
                   </span>
-                  <span className="text-[11px] text-gray-400 font-mono">Conf: {(conf * 100).toFixed(0)}%</span>
+                  <span className="text-[11px] text-gray-400 font-mono">Internal score: {(conf * 100).toFixed(0)}%</span>
                 </div>
               </div>
             ))}
@@ -165,8 +170,8 @@ export const ADMETPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
             <div className="lg:col-span-3 glass-panel p-5">
               <div className="pb-3 border-b border-gray-100 flex items-center justify-between">
-                <h3 className="text-sm font-bold text-gray-900">ADMET Radar Profile</h3>
-                <span className="text-[10px] text-gray-400 font-mono">Multi-Axis Vector</span>
+                <h3 className="text-sm font-bold text-gray-900">Exploratory ADMET Profile</h3>
+                <span className="text-[10px] text-gray-400 font-mono">Not a safety margin</span>
               </div>
               <div className="h-64 mt-2">
                 <ResponsiveContainer width="100%" height="100%">
@@ -174,7 +179,7 @@ export const ADMETPage: React.FC = () => {
                     <PolarGrid stroke="#e2e8f0" />
                     <PolarAngleAxis dataKey="property" stroke="#64748b" fontSize={11} />
                     <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#cbd5e1" fontSize={9} />
-                    <Radar name="ADMET Score" dataKey="value" stroke="#059669" fill="#10b981" fillOpacity={0.22} strokeWidth={2} />
+                    <Radar name="Exploratory screen" dataKey="value" stroke="#059669" fill="#10b981" fillOpacity={0.22} strokeWidth={2} />
                   </RadarChart>
                 </ResponsiveContainer>
               </div>
@@ -197,7 +202,7 @@ export const ADMETPage: React.FC = () => {
                         {statusIcon(ok)}
                         <span className={`text-xs font-semibold ${ok ? 'text-emerald-700' : 'text-red-700'}`}>{value}</span>
                         {conf !== null && (
-                          <span className="text-[10px] text-gray-400 font-mono">{(conf * 100).toFixed(0)}%</span>
+                          <span className="text-[10px] text-gray-400 font-mono">Internal: {(conf * 100).toFixed(0)}%</span>
                         )}
                       </div>
                     </div>
@@ -212,10 +217,10 @@ export const ADMETPage: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-emerald-100">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-emerald-600 stroke-[2.5]" />
-                <h3 className="text-base font-bold text-gray-900">ADMET Toxicological Risk & Clearance Report</h3>
+                <h3 className="text-base font-bold text-gray-900">Exploratory ADMET Flags</h3>
               </div>
               <span className={`px-3 py-1 rounded-full text-xs font-mono font-bold ${data.predictions.herg.prediction === 'No Risk' && data.predictions.ames.prediction === 'Non-toxic' ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-amber-100 text-amber-900 border border-amber-300'} shadow-2xs`}>
-                {data.predictions.herg.prediction === 'No Risk' ? 'Low Cardiac Liability' : 'Safety Monitoring Advised'}
+                {data.predictions.herg.prediction === 'No Risk' ? 'No rule flag' : 'Rule flag present'}
               </span>
             </div>
 

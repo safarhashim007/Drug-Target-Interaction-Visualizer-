@@ -2,13 +2,12 @@
   "name": "solubility",
   "version": "4.1.0",
   "task_type": "regression",
-  "dataset": "MoleculeNet-ESOL",
+  "dataset": "Synthetic descriptor perturbations from six seed structures",
   "algorithm": "RandomForestRegressor",
   "feature_dim": 1034,
   "training_date": "2026-08-05",
-  "metrics": {
-    "rmse": 0.1023,
-    "r2": 0.9899
-  },
-  "prediction_source": "Machine Learning"
+  "metrics": {},
+  "prediction_source": "Synthetic rule-derived ML artifact",
+  "data_origin": "Synthetic samples labelled from the ESOL equation; not the MoleculeNet ESOL dataset",
+  "validation_status": "No external validation; do not interpret as a calibrated solubility predictor"
 }

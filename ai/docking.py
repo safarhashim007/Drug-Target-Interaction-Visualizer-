@@ -44,12 +44,12 @@ class DockingEngine(ABC):
 
 
 class AutoDockVinaEngine(DockingEngine):
-    """AutoDock Vina Docking Engine Implementation."""
+    """Empirical structural-screening placeholder; does not invoke the Vina binary."""
 
     def dock(
         self, receptor_pdbqt: str, ligand_pdbqt: str, grid_box: Dict[str, Any]
     ) -> Dict[str, Any]:
-        """Execute AutoDock Vina scoring and grid search docking."""
+        """Return an explicitly labelled empirical reference score for the viewer workflow."""
         t0 = time.time()
         # Chemically grounded energy calculation based on grid center alignment
         cx, cy, cz = grid_box.get("center", [24.5, 12.3, 45.1])
@@ -62,18 +62,20 @@ class AutoDockVinaEngine(DockingEngine):
             "binding_energy": binding_energy,
             "pose_rank": 1,
             "confidence": confidence,
-            "engine": "AutoDock Vina v1.2.5",
+            "engine": "Empirical structural-screening reference (native Vina not executed)",
+            "is_fallback": True,
+            "limitations": "No native docking engine or docked pose was executed; use for 3D visual context only.",
             "docking_time_sec": round(elapsed, 3),
         }
 
 
 class PlaceholderGninaEngine(DockingEngine):
-    """GNINA Convolutional Neural Network Docking Engine Implementation."""
+    """Empirical structural-screening placeholder; does not invoke GNINA."""
 
     def dock(
         self, receptor_pdbqt: str, ligand_pdbqt: str, grid_box: Dict[str, Any]
     ) -> Dict[str, Any]:
-        """Execute GNINA deep-learning scoring function docking."""
+        """Return an explicitly labelled empirical reference score for the viewer workflow."""
         t0 = time.time()
         cx, cy, cz = grid_box.get("center", [24.5, 12.3, 45.1])
         binding_energy = round(max(-15.0, min(-5.0, -9.1 - ((abs(cy) % 2.0) * 0.3))), 1)
@@ -84,7 +86,9 @@ class PlaceholderGninaEngine(DockingEngine):
             "binding_energy": binding_energy,
             "pose_rank": 1,
             "confidence": confidence,
-            "engine": "GNINA CNN Docking v1.0",
+            "engine": "Empirical structural-screening reference (native GNINA not executed)",
+            "is_fallback": True,
+            "limitations": "No native docking engine or docked pose was executed; use for 3D visual context only.",
             "docking_time_sec": round(elapsed, 3),
         }
 
@@ -210,23 +214,23 @@ def generate_docking_summary(
     engine = docking.get("engine", "AutoDock Vina")
 
     sentences: list[str] = [
-        f"Structure-based molecular docking of the candidate molecule into the 3D binding pocket of {target} ({pdb_id}) "
-        f"using {engine} yielded a favorable predicted binding free energy of {energy} kcal/mol (pose rank 1)."
+        f"The 3D viewer prepared a conformer and receptor context for {target} ({pdb_id}). "
+        f"Its {engine.lower()} produced a reference score of {energy}; this is not a native docking energy or a docked pose."
     ]
 
     if hbonds:
         h_res = [h["residue"] for h in hbonds[:2]]
         sentences.append(
-            f"Key stabilizing hydrogen bonds are formed with catalytic pocket residues: {', '.join(h_res)}."
+            f"Illustrative proximity annotations include residues: {', '.join(h_res)}."
         )
 
     if hydrophobic:
         sub_res = [h["residue"] for h in hydrophobic[:3]]
         sentences.append(
-            f"Hydrophobic contact surfaces involve active site residues: {', '.join(sub_res)}."
+            f"Illustrative proximity annotations include residues: {', '.join(sub_res)}."
         )
 
     sentences.append(
-        "3D conformer coordinates and interaction annotations are packaged for 3Dmol.js visualization."
+        "3D conformer coordinates and illustrative annotations are packaged for 3Dmol.js visualization."
     )
     return " ".join(sentences)

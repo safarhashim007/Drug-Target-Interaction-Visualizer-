@@ -54,13 +54,13 @@ def test_advance_to_in_vitro_lead():
     )
 
     assert isinstance(decision, ScientificDecision)
-    assert decision.action == DecisionAction.ADVANCE_TO_IN_VITRO
+    assert decision.action == DecisionAction.HIGH_PRIORITY_HYPOTHESIS_REVIEW
     assert decision.status == DecisionStatus.RECOMMENDED
-    assert "Advance to in vitro" in decision.action_label
+    assert decision.action_label == "High-Priority Hypothesis Review"
     assert "Erlotinib Lead" in decision.executive_summary
     assert len(decision.key_strengths) >= 2
     assert len(decision.actionable_recommendations) >= 3
-    assert any("dose-response" in r.lower() or "ic50" in r.lower() for r in decision.actionable_recommendations)
+    assert any("experimental data" in r.lower() for r in decision.actionable_recommendations)
 
 
 def test_optimize_pharmacokinetics_due_to_liabilities():

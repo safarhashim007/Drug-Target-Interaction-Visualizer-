@@ -2,12 +2,12 @@
   "name": "bbb",
   "version": "4.1.0",
   "task_type": "classification",
-  "dataset": "MoleculeNet-BBBP",
+  "dataset": "Synthetic descriptor perturbations from four seed structures",
   "algorithm": "RandomForestClassifier",
   "feature_dim": 1034,
   "training_date": "2026-08-05",
-  "metrics": {
-    "auc_roc": 1.0
-  },
-  "prediction_source": "Machine Learning"
+  "metrics": {},
+  "prediction_source": "Synthetic rule-derived ML artifact",
+  "data_origin": "Synthetic samples labelled with a simple MW/LogP rule; not the MoleculeNet BBBP dataset",
+  "validation_status": "No external validation; do not interpret as a calibrated BBB predictor"
 }

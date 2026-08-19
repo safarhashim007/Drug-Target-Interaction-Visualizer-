@@ -492,7 +492,7 @@ def molecular_intelligence() -> Any:
 @api_bp.route("/predict-admet", methods=["POST"])
 def predict_admet_route() -> Any:
     """
-    Run Machine Learning ADMET property prediction (Solubility, BBB, HIA, Ames, hERG, Bioavailability).
+    Run exploratory ADMET rule screens and explicitly labelled bundled artifacts.
     ---
     tags:
       - AI & ADMET Intelligence
@@ -510,7 +510,7 @@ def predict_admet_route() -> Any:
               example: CC(=O)OC1=CC=CC=C1C(=O)O
     responses:
       200:
-        description: ADMET property predictions and scientific risk summary
+        description: Exploratory ADMET flags with artifact provenance and limitations
       400:
         description: Invalid or missing SMILES string
     """
@@ -544,7 +544,7 @@ def predict_admet_route() -> Any:
 @api_bp.route("/predict-affinity", methods=["POST"])
 def predict_affinity_route() -> Any:
     """
-    Predict drug-target binding affinity score (pKd), binding probability, and classification.
+    Generate an exploratory descriptor-based compound/target screening signal.
     ---
     tags:
       - AI & Binding Affinity
@@ -566,7 +566,7 @@ def predict_affinity_route() -> Any:
               example: ">sp|P00533|EGFR_HUMAN\nMRPSGTAGAALLALLAALCPASRALEEKKVCQGTSNKLTQLGTFEDHFLSLQRMFNNCEVVLGNLEITYVQRNYDLSFLKTIQEVAGYVLIALNTVERIPLENLQIIRGNMYYENSYALAVLSNYDANKTGLKELPMRNLQEILHGAVRFSNNPALCNVESIQWRDIVSSDFLSNMSMDFQNHLGSCQKCDPSCPNGSCWGAGEENCQKLTKIICAQQCSGRCRGKSPSDCCHNQCAAGCTGPRESDCLVCRKFRDEATCKDTCPPLMLYNPTTYQMDVNPEGKYSFGATCVKKCPRNYVVTDHGSCVRACGADSYEMEEDGVRKCKKCEGPCRKVCNGIGIGEFKDSLSINATNIKHFKNCTSISGDLHILPVAFRGDSFTHTPPLDPQELDILKTVKEITGFLLIQAWPENRTDLHAFENLEIIRGRTKQHGQFSLAVVSLNITSLGLRSLKEISDGDVIISGNKNLCYANTINWKKLFGTSGQKTKIISNRGENSCKATGQVCHALCSPEGCWGPEPRDCVSCRNVSRGRECVDKCNLLEGEPREFVENSECIQCHPECLPQAMNITCTGRGPDNCIQCAHYIDGPHCVKTCPAGVMGENNTLVWKYADAGHVCHLCHPNCTYGCTGPGLEGCPTNGPKIPSIATGMVGALLLLLVVALGIGLFMRRRHIVRKRTLRRLLQERELVEPLTPSGEAPNQALLRILKETEFKKIKVLGSGAFGTVYKGLWIPEGEKVKIPVAIKELREATSPKANKEILDEAYVMASVDNPHVCRLLGICLTSTVQLITQLMPFGCLLDYVREHKDNIGSQYLLNWCVQIAKGMNYLEDRRLVHRDLAARNVLVKTPQHVKITDFGLAKLLGAEEKEYHAEGGKVPIKWMALESILHRIYTHQSDVWSYGVTVWELMTFGSKPYDGIPASEISSILEKGERLPQPPICTIDVYMIMVKCWMIDADSRPKFRELIIEFSKMARDPQRYLVIQGDERMHLPSPTDSNFYRALMDEEDMDDVVDADEYLIPQQGFFSSPSTSRTPLLSSLSATSNNSTVACIDRNGLQSCPIKEDSFLQRYSADPTGALTEDSIDDTFLPVPEYINQSVPKRPAGSVQNPVYHNQPLNPAPSRDPHYQDPHSTAVGNPEYLNTVQPTCVNSTFDSPAHWAQKGSHQISLDNPDYQQDFFPKEAKPNGIFKGSTAENAEYLRVAPQSSEFIGA"
     responses:
       200:
-        description: Drug-target binding affinity score, probability, and biological explanation
+        description: Exploratory screening signal with method and limitation metadata
       400:
         description: Invalid or missing SMILES string or target FASTA sequence
     """
@@ -709,7 +709,7 @@ def screen_targets_route() -> Any:
 @api_bp.route("/dock-molecule", methods=["POST"])
 def dock_molecule_route() -> Any:
     """
-    Execute 3D structure-based molecular docking and binding pose interaction analysis.
+    Prepare a 3D receptor/ligand viewer context with an explicitly labelled empirical reference score.
     ---
     tags:
       - AI & Molecular Docking
@@ -733,7 +733,7 @@ def dock_molecule_route() -> Any:
               example: vina
     responses:
       200:
-        description: Docking poses, binding free energy, non-covalent interactions, and 3Dmol.js viewer payload
+        description: 3D viewer payload, illustrative annotations, and an empirical reference score; no native docking is executed
       400:
         description: Invalid or missing SMILES string or target symbol
     """
@@ -1794,5 +1794,3 @@ def evidence_evaluate_route() -> Any:
     )
 
     return jsonify(result), 200
-
-

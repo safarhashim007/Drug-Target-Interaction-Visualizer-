@@ -1,4 +1,6 @@
-# MIIS-1.1 Scientific Re-Benchmark & Comparative Evaluation Report
+# Historical (Retracted) MIIS-1.1 Engineering-Check Report
+
+> **RETRACTED AS PERFORMANCE EVIDENCE (2026-08-20).** This document describes an internal 25-pair engineering check, not a scientific benchmark. It contains legacy claims about sequence-affinity and docking models that are not implemented in the current codebase. Do not use its metrics, figures, or conclusions in product, investor, academic, regulatory, or commercial material.
 
 **Evaluation Date**: 2026-08-17  
 **Evaluation Standard**: Strict Objective Benchmarking (Zero Model Tuning)  

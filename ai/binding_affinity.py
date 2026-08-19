@@ -27,6 +27,9 @@ class AffinityPredictionResult(TypedDict):
     affinity_score: float
     classification: str
     confidence: float
+    method: str
+    is_fallback: bool
+    limitations: str
 
 
 @profile_function(operation="predict_binding_affinity")
@@ -54,6 +57,7 @@ def predict_binding_affinity(smiles: str, target_fasta: str) -> Dict[str, Any]:
 
     # 3. Model Inference or Fallback Predictor
     model = get_model("binding_affinity")
+    is_fallback = model is None
     if model is not None:
         try:
             feats = interaction_vec.reshape(1, -1)
@@ -72,6 +76,7 @@ def predict_binding_affinity(smiles: str, target_fasta: str) -> Dict[str, Any]:
             affinity_score, prob, confidence = _compute_placeholder_affinity(
                 descriptors, protein_info, interaction_vec
             )
+            is_fallback = True
     else:
         affinity_score, prob, confidence = _compute_placeholder_affinity(
             descriptors, protein_info, interaction_vec
@@ -86,6 +91,14 @@ def predict_binding_affinity(smiles: str, target_fasta: str) -> Dict[str, Any]:
         "affinity_score": affinity_score,
         "classification": classification,
         "confidence": confidence,
+        "method": "Descriptor and global protein-composition screening heuristic" if is_fallback else "Loaded binding-affinity model",
+        "is_fallback": is_fallback,
+        "limitations": (
+            "Exploratory screening signal only; it is not an experimentally calibrated binding affinity, "
+            "a docking result, or evidence of target engagement."
+            if is_fallback
+            else "Model-specific validation and applicability details must be reviewed before interpretation."
+        ),
     }
 
     # 5. Physicochemical Interaction Compatibility
@@ -215,13 +228,13 @@ def generate_affinity_summary(
 
     if classification in ("Strong Binder", "Moderate Binder"):
         sentences.append(
-            f"The molecule is predicted to bind as a {classification.lower()} with the target {header} "
-            f"(predicted affinity score: {score} pKd, {prob}% binding probability)."
+            f"The screening heuristic produced a {classification.lower()} signal for {header} "
+            f"(score: {score}, relative signal: {prob}%)."
         )
     else:
         sentences.append(
-            f"The molecule is predicted to be a {classification.lower()} for the target {header} "
-            f"(predicted affinity score: {score} pKd, {prob}% binding probability)."
+            f"The screening heuristic produced a {classification.lower()} signal for {header} "
+            f"(score: {score}, relative signal: {prob}%)."
         )
 
     if match_hydrophobic:
@@ -233,5 +246,7 @@ def generate_affinity_summary(
             "Sub-optimal hydrophobic pocket alignment suggests potential steric or polar mismatching."
         )
 
-    sentences.append(f"Model prediction confidence is estimated at {conf}%.")
+    sentences.append(
+        f"This is an exploratory descriptor-based signal (displayed certainty: {conf}%), not a validated affinity measurement."
+    )
     return " ".join(sentences)

@@ -55,6 +55,10 @@ export const BindingAffinityPage: React.FC = () => {
   };
 
   const bindingPct = data?.prediction ? Math.round(data.prediction.binding_probability * 100) : 0;
+  const screeningScore = data?.prediction
+    ? ((data.prediction as any).affinity_score ?? data.prediction.affinity_pkd)
+    : '—';
+  const method = data?.prediction ? ((data.prediction as any).method ?? 'Exploratory screening heuristic') : '';
 
   return (
     <div className="space-y-6 pb-12">
@@ -64,10 +68,10 @@ export const BindingAffinityPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <Target className="w-4 h-4 text-emerald-600" />
-              <h2 className="text-base font-bold text-gray-900">Binding Affinity Prediction</h2>
+              <h2 className="text-base font-bold text-gray-900">Compound–Target Screening Signal</h2>
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
-              Deep affinity scoring, binding probability estimation, and active-site interaction modeling.
+              Exploratory descriptor-based comparison for hypothesis review. It is not a calibrated affinity measurement.
             </p>
           </div>
 
@@ -104,7 +108,7 @@ export const BindingAffinityPage: React.FC = () => {
             disabled={loading || !customSmiles.trim()}
             className="px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 text-white text-xs font-semibold rounded-xl shadow-sm transition-all"
           >
-            {loading ? 'Calculating…' : 'Predict Affinity'}
+            {loading ? 'Calculating…' : 'Run Screen'}
           </button>
         </form>
       </div>
@@ -112,8 +116,8 @@ export const BindingAffinityPage: React.FC = () => {
       {loading && (
         <div className="glass-panel flex flex-col items-center justify-center h-64 space-y-3">
           <Sparkles className="w-5 h-5 animate-spin text-emerald-600" />
-          <p className="text-sm font-semibold text-gray-800">Computing Drug–Target Binding Affinity…</p>
-          <p className="text-xs text-gray-400">Evaluating multi-modal binding affinity and probability distribution</p>
+          <p className="text-sm font-semibold text-gray-800">Calculating Compound–Target Screening Signal…</p>
+          <p className="text-xs text-gray-400">Comparing molecular descriptors and global protein composition</p>
         </div>
       )}
 
@@ -133,14 +137,14 @@ export const BindingAffinityPage: React.FC = () => {
         <div className="space-y-6 animate-in fade-in duration-300">
           {/* Primary affinity metric cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {/* pKd Card */}
+            {/* Exploratory score card */}
             <div className="glass-panel p-5 flex flex-col justify-between">
               <div>
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Affinity Score (pKd)</p>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Exploratory Screening Score</p>
                 <p className="text-4xl font-bold text-gray-900 tracking-tight font-mono mt-2">
-                  {data.prediction.affinity_pkd}
+                  {screeningScore}
                 </p>
-                <p className="text-xs text-gray-400 mt-1">−log₁₀(Kd) scale</p>
+                <p className="text-xs text-gray-400 mt-1">Rule-based relative signal; not pKd</p>
               </div>
               <div className="mt-4">
                 <span className="inline-block px-3 py-1 bg-emerald-50 border border-emerald-200 rounded-full text-xs font-semibold text-emerald-800">
@@ -149,10 +153,10 @@ export const BindingAffinityPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Binding probability Card */}
+            {/* Relative signal card */}
             <div className="glass-panel p-5 flex flex-col justify-between">
               <div>
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Binding Probability</p>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Relative Signal</p>
                 <p className="text-4xl font-bold text-gray-900 tracking-tight font-mono mt-2">
                   {bindingPct}<span className="text-2xl text-gray-400 font-normal">%</span>
                 </p>
@@ -190,8 +194,8 @@ export const BindingAffinityPage: React.FC = () => {
             <div className="divide-y divide-gray-50">
               {[
                 { label: 'Feature Vector Dimensions', value: `${data.interaction.feature_vector_dim}d` },
-                { label: 'Hydrophobic Active Site Match', value: data.interaction.hydrophobic_match ? 'Optimal' : 'Suboptimal' },
-                { label: 'Computational Model Architecture', value: data.prediction.model_type },
+                { label: 'Global Hydrophobicity Pattern', value: data.interaction.hydrophobic_match ? 'Similar' : 'Different' },
+                { label: 'Method', value: method },
               ].map(({ label, value }) => (
                 <div key={label} className="flex items-center justify-between px-5 py-3.5 text-xs">
                   <span className="text-gray-500 font-medium">{label}</span>
@@ -206,27 +210,27 @@ export const BindingAffinityPage: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-emerald-100">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-emerald-600 stroke-[2.5]" />
-                <h3 className="text-base font-bold text-gray-900">Biological & Pharmacological Interpretation</h3>
+                <h3 className="text-base font-bold text-gray-900">Exploratory Interpretation</h3>
               </div>
               <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-2xs">
-                {data.protein.symbol} Engagement
+                Method labelled
               </span>
             </div>
 
             <p className="text-[13.5px] text-gray-800 leading-relaxed font-normal">
               {data.summary || (
-                `Computational binding affinity scoring indicates a predicted affinity of ${data.prediction.affinity_pkd} pKd with ${bindingPct}% binding probability for human ${data.protein.symbol} (${data.protein.name}). The molecular feature vector demonstrates ${data.interaction.hydrophobic_match ? 'favorable hydrophobic complementarity across active site residue sub-pockets' : 'acceptable active site occupancy with room for side-chain optimization'}, supporting a ${data.prediction.classification.toLowerCase()} target engagement hypothesis.`
+                `This rule-based screen produced a score of ${screeningScore} and a relative signal of ${bindingPct}% for ${data.protein.symbol} (${data.protein.name}). It compares molecular descriptors with global protein-composition features; it does not establish affinity, active-site occupancy, or target engagement.`
               )}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-emerald-100 text-xs">
               <div className="p-3.5 rounded-xl bg-emerald-50/90 border border-emerald-200/90 space-y-1 shadow-2xs">
-                <p className="text-[10.5px] text-emerald-800 uppercase font-bold tracking-wider">Affinity Class</p>
+                <p className="text-[10.5px] text-emerald-800 uppercase font-bold tracking-wider">Screening Class</p>
                 <p className="text-gray-900 font-bold text-xs sm:text-sm">{data.prediction.classification}</p>
               </div>
               <div className="p-3.5 rounded-xl bg-emerald-50/90 border border-emerald-200/90 space-y-1 shadow-2xs">
-                <p className="text-[10.5px] text-emerald-800 uppercase font-bold tracking-wider">Binding Probability</p>
-                <p className="text-gray-900 font-bold text-xs sm:text-sm">{bindingPct}% Confidence</p>
+                <p className="text-[10.5px] text-emerald-800 uppercase font-bold tracking-wider">Relative Signal</p>
+                <p className="text-gray-900 font-bold text-xs sm:text-sm">{bindingPct}% (not calibrated confidence)</p>
               </div>
               <div className="p-3.5 rounded-xl bg-emerald-50/90 border border-emerald-200/90 space-y-1 shadow-2xs">
                 <p className="text-[10.5px] text-emerald-800 uppercase font-bold tracking-wider">Receptor Subtype</p>

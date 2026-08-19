@@ -1,0 +1,65 @@
+# Molevia research-beta readiness
+
+**Release status: usable research-beta software; not a clinically, prospectively,
+or externally validated drug-discovery product.**
+
+## What is ready
+
+Molevia provides a web interface for structure-aware compound and target
+exploration, evidence/provenance display, applicability-domain checks, decision
+support, and exploratory ADMET, affinity, docking and MIIS outputs. The interface
+now labels outputs according to what the code actually executes:
+
+- The affinity page does not present fallback output as a trained, calibrated pKd
+  model.
+- Native AutoDock Vina/GNINA scoring is not claimed unless an actual runtime
+  executes it.
+- ADMET artifacts and MIIS/decision outputs are marked exploratory or internal
+  engineering support, not experimental proof.
+- Decision output requires human review and does not auto-advance a candidate to
+  assay.
+
+## Research evidence currently available
+
+The included real-data baseline is a frozen, research-only ExtraTrees pKi model
+trained on 9,594 curated BindingDB records and evaluated on a scaffold-disjoint
+held-out test set of 1,231 records. Its held-out result is MAE 0.6770, RMSE
+0.8918 and Spearman rho 0.7251. See
+[REAL_AFFINITY_BASELINE_REPORT.md](../validation/REAL_AFFINITY_BASELINE_REPORT.md).
+
+This model is intentionally not loaded by the production API/UI. Its result is
+not evidence of prospective performance, docking quality, ADMET validity, or
+clinical utility.
+
+## Verification performed on 2026-08-20
+
+| Check | Result |
+| --- | --- |
+| Focused real-affinity and affinity tests | 25 passed |
+| Full backend suite in an offline shell | 369 passed; 3 name-resolution tests blocked only by denied external DNS |
+| Re-run of those three tests with PubChem/RCSB access | 3 passed |
+| Frontend production build | Passed |
+| Source compile and whitespace validation | Passed |
+
+The frontend build retains two non-blocking third-party warnings from `3dmol`:
+direct `eval` in the dependency and JavaScript chunks above the size advisory.
+
+## Scientific and commercial release gates
+
+The product must not be advertised as a validated drug-discovery predictor until
+all of the following are complete:
+
+1. Independent expert review of data curation, endpoint definition and metrics.
+2. An independently curated/licensed non-overlapping external dataset, with a
+   documented acquisition cutoff and a completed overlap audit.
+3. External evaluation followed by a prospective experimental study relevant to
+   the intended use.
+4. Governance approval for runtime integration of any affinity model.
+5. Licence review for any ChEMBL-derived material; the current candidate is
+   CC BY-SA and has not been incorporated into the product.
+
+## Delivery position
+
+Molevia can now be demonstrated as an **evidence-aware computational candidate
+prioritization research beta**. It should not be sold or presented as a validated
+medical, clinical, assay-predictive or autonomous drug-discovery system.

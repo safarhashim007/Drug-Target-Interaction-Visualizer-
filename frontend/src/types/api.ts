@@ -57,6 +57,16 @@ export interface ADMETResponse {
     bioavailability: ADMETPrediction;
   };
   summary: string;
+  provenance?: {
+    status: string;
+    artifacts: Record<string, {
+      artifact_loaded: boolean;
+      method: string;
+      data_origin: string;
+      validation_status: string;
+    }>;
+    limitations: string[];
+  };
 }
 
 export interface AffinityResponse {
@@ -266,4 +276,3 @@ export interface ReportState {
   data: ResearchReportData | null;
   error?: string | null;
 }
-

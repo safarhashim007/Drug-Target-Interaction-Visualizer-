@@ -1,0 +1,24 @@
+{
+  "audit_type": "provenance_and_exact_record_overlap",
+  "training_dataset": "data/real/affinity/processed/bindingdb_affinity_2026.08.20-r2.csv",
+  "candidate_package": "data/real/affinity/raw/BindingDBValidationSets.zip",
+  "candidate_tsv_members": 1265,
+  "candidate_rows": 59709,
+  "candidate_rows_with_ki": 11850,
+  "candidate_curation_sources": {
+    "CSAR": 367,
+    "ChEMBL": 36775,
+    "Curated from the literature by BindingDB": 8859,
+    "D3R": 316,
+    "PDSP Ki": 9,
+    "PubChem": 124,
+    "US Patent": 13259
+  },
+  "training_record_count": 11980,
+  "exact_overlapping_training_records": 1852,
+  "overlap_fraction_of_training_records": 0.15459098497495827,
+  "independence_assessment": "not_independent",
+  "external_evaluation_permitted": false,
+  "reason": "The candidate package is a BindingDB-hosted collection using the same BindingDB reactant-set identifiers and curation sources as the training archive. It therefore cannot establish independent external generalization; exact record overlap is additionally present.",
+  "next_requirement": "Use a separately versioned, independently curated/licensed source with a documented acquisition cutoff, then repeat this audit before external evaluation."
+}

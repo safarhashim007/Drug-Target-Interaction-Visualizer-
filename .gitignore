@@ -55,3 +55,8 @@ instance/*.sqlite3
 
 # Streamlit
 .streamlit/
+
+# Downloaded or generated real bioactivity datasets: track manifests/protocols, not redistributable snapshots.
+data/real/affinity/raw/
+data/real/affinity/processed/*.csv
+models/research/

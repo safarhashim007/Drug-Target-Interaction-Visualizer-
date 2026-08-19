@@ -1,8 +1,9 @@
 """
 Machine Learning Training Pipeline & Model Generator.
 
-Trains Random Forest and XGBoost models on ESOL, BBBP, Tox21, ClinTox datasets,
-evaluates metrics (RMSE, R², AUC-ROC), and saves artifacts + metadata to models/.
+Builds demonstrator Random Forest artifacts from synthetic, rule-derived samples.
+It does not download or train on ESOL, BBBP, Tox21 or ClinTox, and its output
+must not be represented as externally validated ADMET models.
 """
 
 from __future__ import annotations
@@ -88,8 +89,7 @@ def _generate_synthetic_bbbp_dataset(n_samples: int = 500) -> Tuple[np.ndarray, 
 
 def train_and_export_models(output_dir: str = "models") -> Dict[str, Any]:
     """
-    Train production Random Forest models for ESOL and BBBP, generate evaluation metrics,
-    and serialize .joblib artifacts and metadata JSONs to models/.
+    Train demonstrator Random Forest artifacts from synthetic rule-derived samples.
     """
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
@@ -113,12 +113,14 @@ def train_and_export_models(output_dir: str = "models") -> Dict[str, Any]:
         "name": "solubility",
         "version": "4.1.0",
         "task_type": "regression",
-        "dataset": "MoleculeNet-ESOL",
+        "dataset": "Synthetic descriptor perturbations from six seed structures",
         "algorithm": "RandomForestRegressor",
         "feature_dim": X_esol.shape[1],
         "training_date": "2026-08-05",
-        "metrics": {"rmse": round(rmse_esol, 4), "r2": round(r2_esol, 4)},
-        "prediction_source": "Machine Learning",
+        "metrics": {},
+        "prediction_source": "Synthetic rule-derived ML artifact",
+        "data_origin": "Synthetic samples labelled from the ESOL equation; not the MoleculeNet ESOL dataset",
+        "validation_status": "No external validation; do not interpret as a calibrated solubility predictor",
     }
     with open(out_path / "solubility_metadata.json", "w", encoding="utf-8") as f:
         json.dump(esol_meta, f, indent=2)
@@ -142,12 +144,14 @@ def train_and_export_models(output_dir: str = "models") -> Dict[str, Any]:
         "name": "bbb",
         "version": "4.1.0",
         "task_type": "classification",
-        "dataset": "MoleculeNet-BBBP",
+        "dataset": "Synthetic descriptor perturbations from four seed structures",
         "algorithm": "RandomForestClassifier",
         "feature_dim": X_bbbp.shape[1],
         "training_date": "2026-08-05",
-        "metrics": {"auc_roc": round(auc_bbbp, 4)},
-        "prediction_source": "Machine Learning",
+        "metrics": {},
+        "prediction_source": "Synthetic rule-derived ML artifact",
+        "data_origin": "Synthetic samples labelled with a simple MW/LogP rule; not the MoleculeNet BBBP dataset",
+        "validation_status": "No external validation; do not interpret as a calibrated BBB predictor",
     }
     with open(out_path / "bbb_metadata.json", "w", encoding="utf-8") as f:
         json.dump(bbbp_meta, f, indent=2)

@@ -161,6 +161,8 @@ class TestBindingAffinityPredictor:
             "Weak Binder",
             "Non Binder",
         )
+        assert pred["is_fallback"] is True
+        assert "Exploratory screening signal" in pred["limitations"]
 
     def test_predict_binding_affinity_with_mock_model(self) -> None:
         """Mock trained ML model invocation."""
@@ -193,8 +195,9 @@ class TestBiologicalSummaryGenerator:
         summary = generate_affinity_summary(protein, molecule, prediction, interaction)
         assert "EGFR Receptor" in summary
         assert "strong binder" in summary
-        assert "8.5 pKd" in summary
+        assert "score: 8.5" in summary
         assert "hydrophobic alignment" in summary
+        assert "not a validated affinity measurement" in summary
 
 
 class TestBindingAffinityAPIEndpoint:
