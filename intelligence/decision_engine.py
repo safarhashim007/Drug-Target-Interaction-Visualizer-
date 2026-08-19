@@ -73,6 +73,9 @@ def generate_scientific_decision(
     engagement_score: Optional[float] = None,
     quality_score: Optional[float] = None,
     compound_name: Optional[str] = None,
+    msi_result: Optional[Any] = None,
+    applicability_domain: Optional[Any] = None,
+    cross_modal_agreement: Optional[Any] = None,
 ) -> ScientificDecision:
     """
     Evaluate all biophysical, structural, and ADMET signals to formulate
@@ -119,6 +122,15 @@ def generate_scientific_decision(
     elif s_dock >= 60.0:
         strengths.append(f"Sterically accommodated binding pose in the {target_name} active site.")
 
+    # Target Specificity Strengths (CTSE / MSI)
+    if msi_result is not None:
+        msi_score_val = getattr(msi_result, "msi_score", None) or (msi_result.get("msi_score") if isinstance(msi_result, dict) else None)
+        is_fam = getattr(msi_result, "is_family_selective", False) or (msi_result.get("is_family_selective") if isinstance(msi_result, dict) else False)
+        if is_fam:
+            strengths.append(f"Expected family polypharmacology: Validated preference across {t_class} family over unrelated baseline.")
+        elif msi_score_val is not None and msi_score_val >= 80.0:
+            strengths.append(f"High target specificity: CTSE counterfactual margin confirms distinctive engagement on {target_name} (MSI = {msi_score_val:.0f}/100).")
+
     if s_admet >= 75.0:
         strengths.append("Favorable ADMET safety profile with low cardiotoxic and mutagenic liabilities.")
     elif s_admet >= 60.0:
@@ -143,6 +155,28 @@ def generate_scientific_decision(
 
     if s_dock < 50.0:
         liabilities.append("Docking indicates steric clashes or unfavorable binding free energy in the active site.")
+
+    # Target Specificity Liabilities (CTSE / MSI)
+    is_promiscuous_val = False
+    if msi_result is not None:
+        is_promiscuous_val = getattr(msi_result, "is_promiscuous", False) or (msi_result.get("is_promiscuous") if isinstance(msi_result, dict) else False)
+        msi_score_val = getattr(msi_result, "msi_score", None) or (msi_result.get("msi_score") if isinstance(msi_result, dict) else None)
+        if is_promiscuous_val or (msi_score_val is not None and msi_score_val < 35.0):
+            liabilities.append(f"Non-specific / promiscuous binding: Compound fails CTSE background counter-screening (MSI = {msi_score_val if msi_score_val is not None else 0:.0f}/100).")
+
+    # Applicability Domain Liabilities
+    if applicability_domain is not None:
+        ad_status = getattr(applicability_domain, "status", None) or (applicability_domain.get("status") if isinstance(applicability_domain, dict) else None)
+        if str(ad_status) == "OUT_OF_DOMAIN" or (isinstance(ad_status, Enum) and ad_status.value == "OUT_OF_DOMAIN"):
+            liabilities.append("Outside chemical space applicability domain: Predictions have elevated extrapolation uncertainty.")
+
+    # Cross-Modal Agreement Conflicts
+    if cross_modal_agreement is not None:
+        conflicts_list = getattr(cross_modal_agreement, "conflicts", []) or (cross_modal_agreement.get("conflicts", []) if isinstance(cross_modal_agreement, dict) else [])
+        for conf in conflicts_list:
+            reason = getattr(conf, "reason", None) or (conf.get("reason") if isinstance(conf, dict) else str(conf))
+            if reason:
+                liabilities.append(f"Cross-modal discordance: {reason[:120]}...")
 
     if "alert" in str(ames).lower() or "mutagenic" in str(ames).lower():
         liabilities.append("Positive Ames mutagenicity alert: potential genotoxic liability requiring functional group replacement.")

@@ -52,6 +52,7 @@ export interface MIISScoreData {
     admet_safety: ComponentScoreItem;
     drug_likeness: ComponentScoreItem;
     target_confidence: ComponentScoreItem;
+    target_specificity?: ComponentScoreItem;
   };
   penalties: PenaltyItem[];
   explanations: string[];
@@ -63,6 +64,12 @@ export interface MIISScoreData {
   engagement_score?: number;
   quality_score?: number;
   gating_factor?: number;
+  msi_result?: any;
+  applicability_domain?: any;
+  cross_modal_agreement?: any;
+  evidence_quality?: any;
+  specificity_score?: number;
+  concordance_factor?: number;
   decision?: ScientificDecisionData | null;
   disclaimer: string;
 }

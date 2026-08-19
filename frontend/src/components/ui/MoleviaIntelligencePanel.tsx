@@ -198,7 +198,7 @@ export const MoleviaIntelligencePanel: React.FC<MoleviaIntelligencePanelProps> =
           </div>
         </div>
 
-        {/* 5 Component Normalized Bars */}
+        {/* Component Normalized Bars Grid */}
         <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {renderComponentBar(
             'binding_affinity',
@@ -220,15 +220,127 @@ export const MoleviaIntelligencePanel: React.FC<MoleviaIntelligencePanelProps> =
             miis.components.drug_likeness,
             <Dna className="w-3.5 h-3.5" />
           )}
-          <div className="sm:col-span-2">
-            {renderComponentBar(
-              'target_confidence',
-              miis.components.target_confidence,
-              <Activity className="w-3.5 h-3.5" />
-            )}
-          </div>
+          {miis.components.target_specificity ? (
+            <>
+              <div>
+                {renderComponentBar(
+                  'target_confidence',
+                  miis.components.target_confidence,
+                  <Activity className="w-3.5 h-3.5" />
+                )}
+              </div>
+              <div>
+                {renderComponentBar(
+                  'target_specificity',
+                  miis.components.target_specificity,
+                  <Target className="w-3.5 h-3.5 text-indigo-600" />
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="sm:col-span-2">
+              {renderComponentBar(
+                'target_confidence',
+                miis.components.target_confidence,
+                <Activity className="w-3.5 h-3.5" />
+              )}
+            </div>
+          )}
         </div>
       </div>
+
+      {/* ── MIIS-1.2 Evidence & Specificity Diagnostics ── */}
+      {(miis.msi_result || miis.applicability_domain || miis.cross_modal_agreement) && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 relative z-10">
+          {/* Target Specificity (CTSE / MSI) */}
+          {miis.msi_result && (
+            <div className="p-4 rounded-2xl bg-white border border-indigo-200 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-900">
+                  Target Specificity (MSI)
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  {miis.msi_result.classification || 'SPECIFIC'}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-1.5 py-0.5">
+                <span className="text-2xl font-black text-indigo-950 font-mono">
+                  {Number(miis.msi_result.msi_score || miis.specificity_score || 50).toFixed(1)}
+                </span>
+                <span className="text-xs text-gray-400 font-bold">/ 100</span>
+              </div>
+              <p className="text-[11px] text-gray-600 leading-snug">
+                Margin vs Unrelated: <strong className="font-mono text-gray-900">
+                  {miis.msi_result.specificity_margin_vs_unrelated_median > 0 ? '+' : ''}
+                  {Number(miis.msi_result.specificity_margin_vs_unrelated_median || 0).toFixed(2)} pKd
+                </strong>
+              </p>
+            </div>
+          )}
+
+          {/* Chemical Space Applicability Domain */}
+          {miis.applicability_domain && (
+            <div className="p-4 rounded-2xl bg-white border border-teal-200 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-900">
+                  Applicability Domain
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                    miis.applicability_domain.status === 'IN_DOMAIN'
+                      ? 'bg-teal-50 text-teal-700 border-teal-200'
+                      : miis.applicability_domain.status === 'NEAR_DOMAIN_BOUNDARY'
+                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                      : 'bg-red-50 text-red-700 border-red-200'
+                  }`}
+                >
+                  {miis.applicability_domain.status}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-1.5 py-0.5">
+                <span className="text-2xl font-black text-teal-950 font-mono">
+                  {Math.round(Number(miis.applicability_domain.confidence_modifier || 1.0) * 100)}%
+                </span>
+                <span className="text-xs text-gray-400 font-bold">calibrated</span>
+              </div>
+              <p className="text-[11px] text-gray-600 leading-snug line-clamp-2">
+                {miis.applicability_domain.interpretation || 'Conforms to small-molecule therapeutic chemical space.'}
+              </p>
+            </div>
+          )}
+
+          {/* Cross-Modal Agreement & Concordance */}
+          {miis.cross_modal_agreement && (
+            <div className="p-4 rounded-2xl bg-white border border-emerald-200 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-900">
+                  Multi-Modal Concordance
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                    miis.cross_modal_agreement.status === 'CONSISTENT'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : miis.cross_modal_agreement.status === 'AMBIGUOUS_DELTA'
+                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                      : 'bg-red-50 text-red-700 border-red-200'
+                  }`}
+                >
+                  {miis.cross_modal_agreement.status}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-1.5 py-0.5">
+                <span className="text-2xl font-black text-emerald-950 font-mono">
+                  {Number(miis.cross_modal_agreement.agreement_score || 100).toFixed(1)}
+                </span>
+                <span className="text-xs text-gray-400 font-bold">/ 100</span>
+              </div>
+              <p className="text-[11px] text-gray-600 leading-snug line-clamp-2">
+                {miis.cross_modal_agreement.interpretation || 'Harmonious affinity and structural docking signals.'}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── Scientific Decision Engine Card (Intelligence Layer v1) ── */}
       {miis.decision && (

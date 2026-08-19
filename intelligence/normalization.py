@@ -97,7 +97,9 @@ def normalize_docking(
     dock = docking_data.get("docking", docking_data)
     energy = dock.get("binding_energy")
     if energy is None:
-        energy = docking_data.get("binding_energy")
+        energy = dock.get("binding_affinity")
+    if energy is None:
+        energy = docking_data.get("binding_energy", docking_data.get("binding_affinity"))
 
     if energy is None:
         return 50.0, {"status": "Missing", "binding_energy": None}, "Unevaluated"

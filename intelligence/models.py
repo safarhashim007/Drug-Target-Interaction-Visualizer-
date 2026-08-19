@@ -43,6 +43,7 @@ class ScoringVersion(str, Enum):
     """Supported MIIS scoring methodology versions."""
     MIIS_1_0 = "MIIS-1.0"
     MIIS_1_1 = "MIIS-1.1"
+    MIIS_1_2 = "MIIS-1.2"
 
 
 @dataclass
@@ -53,7 +54,7 @@ class MIISScoreResult:
     confidence: float                 # Multi-modal evidence confidence [0.0, 1.0]
     priority: CandidatePriority       # Priority tier (HIGH, MODERATE, LOW, NOT_PRIORITIZED)
     priority_label: str               # Human-friendly label (e.g. "High-Priority Candidate")
-    version: str                      # Engine version (e.g. "MIIS-1.0" or "MIIS-1.1")
+    version: str                      # Engine version (e.g. "MIIS-1.0", "MIIS-1.1", or "MIIS-1.2")
     components: Dict[str, ComponentScore]
     penalties: List[PenaltyDeduction]
     total_penalty_deduction: float
@@ -68,6 +69,12 @@ class MIISScoreResult:
     quality_score: Optional[float] = None
     gating_factor: Optional[float] = None
     decision: Optional[Any] = None
+    msi_result: Optional[Dict[str, Any]] = None
+    applicability_domain: Optional[Dict[str, Any]] = None
+    cross_modal_agreement: Optional[Dict[str, Any]] = None
+    evidence_quality: Optional[Dict[str, Any]] = None
+    specificity_score: Optional[float] = None
+    concordance_factor: Optional[float] = None
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize into a clean, JSON-serializable dictionary."""
@@ -118,6 +125,18 @@ class MIISScoreResult:
             d["gating_factor"] = round(self.gating_factor, 4)
         if self.decision is not None:
             d["decision"] = self.decision.to_dict() if hasattr(self.decision, "to_dict") else self.decision
+        if self.msi_result is not None:
+            d["msi_result"] = self.msi_result
+        if self.applicability_domain is not None:
+            d["applicability_domain"] = self.applicability_domain
+        if self.cross_modal_agreement is not None:
+            d["cross_modal_agreement"] = self.cross_modal_agreement
+        if self.evidence_quality is not None:
+            d["evidence_quality"] = self.evidence_quality
+        if self.specificity_score is not None:
+            d["specificity_score"] = round(self.specificity_score, 2)
+        if self.concordance_factor is not None:
+            d["concordance_factor"] = round(self.concordance_factor, 4)
         return d
 
 

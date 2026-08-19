@@ -1683,3 +1683,116 @@ def intelligence_decision_route() -> Any:
     )
     return jsonify(payload), 200
 
+
+# ── Target Specificity & Evidence Provenance Endpoints ─────────────────────
+
+
+@api_bp.route("/specificity/analyze", methods=["POST"])
+@api_bp.route("/v1/specificity/analyze", methods=["POST"])
+def specificity_analyze_route() -> Any:
+    """
+    Evaluate Counterfactual Target Specificity (CTSE) and compute Molevia Specificity Index (MSI).
+    ---
+    tags:
+      - Specificity & Evidence
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          required:
+            - smiles
+          properties:
+            smiles:
+              type: string
+              example: COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1
+            target:
+              type: string
+              example: EGFR
+            compound_name:
+              type: string
+              example: Gefitinib
+    responses:
+      200:
+        description: CTSE counterfactual evaluations, background distributions, and MSI score.
+      400:
+        description: Invalid SMILES or input parameters.
+    """
+    from services.specificity_service import analyze_target_specificity
+    from services.descriptor_service import parse_smiles
+
+    validate_payload_size(request.content_length)
+    data = request.get_json(silent=True) or {}
+
+    smiles = data.get("smiles") or data.get("compound") or ""
+    target_symbol = (data.get("target") or data.get("target_symbol") or "EGFR").strip().upper()
+    compound_name = data.get("name") or data.get("compound_name")
+    req_aff = data.get("affinity_score") or data.get("requested_affinity")
+
+    if not smiles:
+        return jsonify({"error": "Missing required 'smiles' parameter."}), 400
+
+    try:
+        parse_smiles(smiles)
+    except Exception as e:
+        return jsonify({"error": f"Invalid SMILES string: {str(e)}"}), 400
+
+    result = analyze_target_specificity(
+        smiles=smiles,
+        target=target_symbol,
+        compound_name=compound_name,
+        requested_affinity=float(req_aff) if req_aff is not None else None,
+    )
+
+    return jsonify(result), 200
+
+
+@api_bp.route("/evidence/evaluate", methods=["POST"])
+@api_bp.route("/v1/evidence/evaluate", methods=["POST"])
+def evidence_evaluate_route() -> Any:
+    """
+    Evaluate Evidence Quality, Provenance, Chemical Space Applicability Domain,
+    and Cross-Modal Concordance.
+    ---
+    tags:
+      - Specificity & Evidence
+    responses:
+      200:
+        description: Comprehensive evidence quality report.
+    """
+    from services.specificity_service import evaluate_evidence_quality
+    from services.descriptor_service import parse_smiles
+
+    validate_payload_size(request.content_length)
+    data = request.get_json(silent=True) or {}
+
+    smiles = data.get("smiles") or data.get("compound") or ""
+    target_symbol = (data.get("target") or data.get("target_symbol") or "EGFR").strip().upper()
+
+    if not smiles:
+        return jsonify({"error": "Missing required 'smiles' parameter."}), 400
+
+    try:
+        parse_smiles(smiles)
+    except Exception as e:
+        return jsonify({"error": f"Invalid SMILES string: {str(e)}"}), 400
+
+    analysis = data.get("analysis_results") or {}
+    affinity_data = data.get("affinity_data") or analysis.get("affinity") or analysis.get("binding_affinity")
+    docking_data = data.get("docking_data") or analysis.get("docking")
+    admet_data = data.get("admet_data") or analysis.get("admet")
+    descriptors = data.get("descriptors") or analysis.get("descriptors")
+
+    result = evaluate_evidence_quality(
+        smiles=smiles,
+        target=target_symbol,
+        affinity_data=affinity_data,
+        docking_data=docking_data,
+        admet_data=admet_data,
+        descriptors=descriptors,
+    )
+
+    return jsonify(result), 200
+
+

@@ -360,3 +360,59 @@ class TestIntelligenceRoutes:
         assert "engagement_score" in data
         assert "quality_score" in data
 
+    def test_intelligence_score_v1_2_endpoint(self, client: Any) -> None:
+        payload = {
+            "smiles": "CC(=O)OC1=CC=CC=C1C(=O)O",
+            "target": "EGFR",
+            "scoring_version": "MIIS-1.2",
+        }
+        resp = client.post(
+            "/api/v1/intelligence/score",
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert data["version"] == "MIIS-1.2"
+        assert "msi_result" in data
+        assert "applicability_domain" in data
+        assert "cross_modal_agreement" in data
+
+    def test_specificity_analyze_route(self, client: Any) -> None:
+        payload = {
+            "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+            "target": "EGFR",
+            "compound_name": "Aspirin",
+        }
+        resp = client.post(
+            "/api/v1/specificity/analyze",
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert "msi" in data
+        assert "target_evaluation" in data
+        assert "unrelated_evaluations" in data
+        assert "provenance" in data
+
+    def test_evidence_evaluate_route(self, client: Any) -> None:
+        payload = {
+            "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+            "target": "EGFR",
+            "affinity_data": {"prediction": {"affinity_score": 7.0}},
+            "docking_data": {"docking": {"binding_affinity": -6.5}},
+        }
+        resp = client.post(
+            "/api/v1/evidence/evaluate",
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert "applicability_domain" in data
+        assert "cross_modal_agreement" in data
+        assert "evidence_records" in data
+        assert "overall_reliability" in data
+
+
