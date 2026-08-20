@@ -42,9 +42,13 @@ export const DockingPage: React.FC = () => {
   useEffect(() => {
     if (smilesInput) {
       setCustomSmiles(smilesInput);
-      fetchDockingData(selectedTarget, smilesInput);
+      fetchDockingData(targetInput || selectedTarget, smilesInput);
     }
-  }, [smilesInput]);
+  }, [smilesInput, targetInput]);
+
+  useEffect(() => {
+    if (targetInput) setSelectedTarget(targetInput);
+  }, [targetInput]);
 
   const handleTargetClick = (t: string) => {
     setSelectedTarget(t);

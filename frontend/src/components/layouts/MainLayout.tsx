@@ -1,77 +1,54 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Bell, Command, Search, Settings } from 'lucide-react';
 import { Sidebar } from './Sidebar';
-import { Bell, Settings } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+
+const titles: Record<string, [string, string]> = {
+  '/': ['Decision dossier', 'Frame an experiment, inspect the evidence, then choose the next assay.'],
+  '/molecular-intelligence': ['Molecular intelligence', 'Interrogate an evidence-aware interaction hypothesis.'],
+  '/binding-affinity': ['Affinity dossier', 'Explore the affinity signal with its confidence limits.'],
+  '/admet': ['ADMET dossier', 'Review exploratory property and risk signals.'],
+  '/docking': ['Spatial dossier', 'Inspect molecular context; this is not a native docking claim.'],
+  '/virtual-screening': ['Screening dossier', 'Prioritise candidates while keeping evidence and uncertainty visible.'],
+  '/compound-search': ['Compound dossier', 'Resolve a molecule and review its structural record.'],
+  '/copilot': ['Research copilot', 'Run a guided workflow or ask a question in the active research context.'],
+  '/knowledge-graph': ['Target landscape', 'Explore connected target, compound and disease evidence.'],
+  '/drug-repurposing': ['Repurposing dossier', 'Review evidence-led repositioning opportunities.'],
+  '/lead-optimization': ['Lead optimisation', 'Inspect candidate modifications with their trade-offs.'],
+  '/simulation': ['Simulation dossier', 'Review the active computational simulation context.'],
+  '/reports': ['Research records', 'Create a transparent, exportable analysis record.'],
+  '/settings': ['Research environment', 'Review the active platform configuration and computational context.'],
+  '/notifications': ['Research updates', 'Review activity and system notifications.'],
+  '/profile': ['Research profile', 'Manage your workspace identity and preferences.'],
+};
 
 export const MainLayout: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { notifications } = useAppStore();
-  const unreadCount = notifications.filter((n) => !n.read).length;
-  const [isScrolled, setIsScrolled] = useState(false);
-  const mainRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    document.documentElement.classList.remove('dark');
-  }, []);
-
-  const handleScroll = () => {
-    if (mainRef.current) {
-      setIsScrolled(mainRef.current.scrollTop > 20);
-    }
-  };
+  const [title, subtitle] = titles[location.pathname] || ['Research dossier', 'Explore computational evidence with appropriate limits.'];
+  const unread = notifications.filter((notification) => !notification.read).length;
 
   return (
-    <div className="flex min-h-screen bg-[#f8f9fa] text-gray-900">
+    <div className="app-shell flex min-h-screen">
       <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden relative">
-        {/* Top Blending Gradient Bar — creates a soft dissolving effect as content scrolls up */}
-        <div className="absolute top-0 left-0 right-0 h-16 top-blend-gradient z-20" />
-
-        {/* Top Floating Control Bar — smoothly disappears when scrolled */}
-        <header className="px-6 pt-3.5 pb-1 flex items-center justify-end select-none shrink-0 z-30 relative">
-          <div
-            className={`flex items-center gap-1 bg-white/90 backdrop-blur-xl border border-white/95 rounded-full px-2 py-1 floating-pill transition-all duration-300 ease-out ${
-              isScrolled
-                ? 'opacity-0 -translate-y-3 pointer-events-none scale-95'
-                : 'opacity-100 translate-y-0 scale-100'
-            }`}
-          >
-            <button
-              onClick={() => navigate('/notifications')}
-              className="relative w-8 h-8 flex items-center justify-center rounded-full text-gray-500 hover:text-gray-800 hover:bg-gray-100/70 transition-colors"
-              aria-label="Notifications"
-            >
-              <Bell className="w-4 h-4 stroke-[1.75]" />
-              {unreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-emerald-500 rounded-full ring-2 ring-white animate-pulse" />
-              )}
-            </button>
-            <button
-              onClick={() => navigate('/settings')}
-              className="w-8 h-8 flex items-center justify-center rounded-full text-gray-500 hover:text-gray-800 hover:bg-gray-100/70 transition-colors"
-              aria-label="Settings"
-            >
-              <Settings className="w-4 h-4 stroke-[1.75]" />
-            </button>
-            <div
-              onClick={() => navigate('/profile')}
-              className="w-8 h-8 rounded-full bg-emerald-950 text-emerald-200 font-bold text-xs flex items-center justify-center border border-emerald-700/60 shadow-xs cursor-pointer ml-0.5 hover:ring-2 hover:ring-emerald-500/40 transition-all"
-              title="Researcher Profile"
-            >
-              SH
-            </div>
+      <div className="app-frame min-w-0 flex-1">
+        <header className="app-topbar">
+          <div className="min-w-0">
+            <div className="eyebrow"><span className="eyebrow-dot" /> Molevia research · active decision</div>
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+          </div>
+          <div className="topbar-actions">
+            <button onClick={() => navigate('/copilot')} className="command-button" aria-label="Open Molevia Copilot"><Command className="h-4 w-4" /><span>Ask Molevia</span></button>
+            <button onClick={() => navigate('/compound-search')} className="icon-button" aria-label="Search compounds"><Search className="h-4 w-4" /></button>
+            <button onClick={() => navigate('/notifications')} className="icon-button notification-button" aria-label="Notifications"><Bell className="h-4 w-4" />{unread > 0 && <span />}</button>
+            <button onClick={() => navigate('/settings')} className="icon-button" aria-label="Settings"><Settings className="h-4 w-4" /></button>
+            <button onClick={() => navigate('/profile')} className="profile-button" aria-label="Open profile">SH</button>
           </div>
         </header>
-
-        {/* Main Content Area */}
-        <main
-          ref={mainRef}
-          onScroll={handleScroll}
-          className="flex-1 px-6 pt-2 pb-8 overflow-y-auto max-w-[1600px] w-full mx-auto"
-        >
-          <Outlet />
-        </main>
+        <main className="main-content"><Outlet /></main>
       </div>
     </div>
   );

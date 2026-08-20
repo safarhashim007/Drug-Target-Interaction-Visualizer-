@@ -397,7 +397,14 @@ def analyze() -> Any:
     from ai.druglikeness import evaluate_drug_likeness
     from intelligence import calculate_miis
     
-    target_symbol = (data.get("target_symbol") or data.get("target") or "EGFR").strip().upper()
+    # Accept the dashboard's legacy field as well as the canonical API names.
+    # This prevents a selected target from silently falling back to EGFR.
+    target_symbol = (
+        data.get("target_symbol")
+        or data.get("target")
+        or data.get("target_protein")
+        or "EGFR"
+    ).strip().upper()
     scoring_version = (data.get("scoring_version") or "MIIS-1.1").strip()
     druglikeness_eval = evaluate_drug_likeness(mol)
     miis_res = calculate_miis(

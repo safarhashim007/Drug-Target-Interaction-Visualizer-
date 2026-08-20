@@ -144,10 +144,10 @@ export const ReportsPage: React.FC = () => {
       <div className="glass-panel p-5 space-y-4">
         <div className="flex items-center gap-2">
           <FileText className="w-4 h-4 text-emerald-600" />
-          <h2 className="text-base font-bold text-gray-900">AI Scientific Research Reports & Dossiers</h2>
+          <h2 className="text-base font-bold text-gray-900">Research reports & dossiers</h2>
         </div>
         <p className="text-xs text-gray-500">
-          Generate comprehensive computational drug discovery reports and export publication-ready datasets.
+          Create transparent computational records and export structured research data.
         </p>
 
         <form onSubmit={handleSubmit} className="flex gap-2 pt-2 border-t border-gray-100">

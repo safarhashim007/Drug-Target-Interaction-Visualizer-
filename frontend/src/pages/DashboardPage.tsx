@@ -97,16 +97,16 @@ export const DashboardPage: React.FC = () => {
     try {
       const result: any = await apiClient.post('/analyze', {
         smiles: smilesInput.trim(),
-        target_protein: targetInput.trim() || 'COX-2',
+        target_symbol: targetInput.trim() || 'COX-2',
       });
 
       const totalElapsed = (performance.now() - startTime) / 1000;
       setElapsed(totalElapsed);
       setResultsCount(result?.descriptors ? Object.keys(result.descriptors).length : 12);
       setAnalysisResult(result);
-      if (result?.smiles) {
-        setSmilesInput(result.smiles);
-      }
+      // Keep a usable context even when an upstream provider does not return a canonical SMILES.
+      setSmilesInput(result?.smiles || smilesInput.trim());
+      setTargetInput(targetInput.trim() || 'COX-2');
       recordAnalysis(result?.name || smilesInput, targetInput || 'COX-2');
     } catch (err: any) {
       let cleanMsg = err?.response?.data?.error || err?.message || 'Failed to complete analysis pipeline.';

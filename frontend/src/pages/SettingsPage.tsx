@@ -8,7 +8,7 @@ export const SettingsPage: React.FC = () => {
       <div className="glass-panel p-5 space-y-2">
         <div className="flex items-center gap-2">
           <SettingsIcon className="w-4 h-4 text-emerald-600" />
-          <h2 className="text-base font-bold text-gray-900">Platform Settings & Computational Environment</h2>
+          <h2 className="text-base font-bold text-gray-900">Research environment</h2>
         </div>
         <p className="text-xs text-gray-500">
           Configure API endpoints, high-performance caching layers, model inference pipelines, and cluster parameters.

@@ -20,8 +20,9 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        // Matches the Flask development default in config.py.
-        target: 'http://localhost:5001',
+        // Matches the Flask development default in config.py. Override locally
+        // with MOLEVIA_API_PROXY when validating a separate development server.
+        target: process.env.MOLEVIA_API_PROXY || 'http://localhost:5001',
         changeOrigin: true,
       },
     },

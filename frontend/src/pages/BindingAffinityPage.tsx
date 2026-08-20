@@ -38,9 +38,13 @@ export const BindingAffinityPage: React.FC = () => {
   useEffect(() => {
     if (smilesInput) {
       setCustomSmiles(smilesInput);
-      fetchAffinity(selectedTarget, smilesInput);
+      fetchAffinity(targetInput || selectedTarget, smilesInput);
     }
-  }, [smilesInput]);
+  }, [smilesInput, targetInput]);
+
+  useEffect(() => {
+    if (targetInput) setSelectedTarget(targetInput);
+  }, [targetInput]);
 
   const handleTargetChange = (t: string) => {
     setSelectedTarget(t);

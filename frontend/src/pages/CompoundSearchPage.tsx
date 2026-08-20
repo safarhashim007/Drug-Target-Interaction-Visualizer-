@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { Search, Copy, CheckCircle2, Atom, FlaskConical } from 'lucide-react';
 import apiClient from '@/services/apiClient';
@@ -6,7 +6,7 @@ import { AnalysisProgressPanel, AnalysisStage, AnalysisStatus } from '@/componen
 import { MolViewer } from '@/components/ui/MolViewer';
 
 export const CompoundSearchPage: React.FC = () => {
-  const { setSmilesInput } = useAppStore();
+  const { smilesInput, setSmilesInput } = useAppStore();
   const [query, setQuery] = useState('');
   const [compoundData, setCompoundData] = useState<any>(null);
   const [copied, setCopied] = useState(false);
@@ -21,6 +21,10 @@ export const CompoundSearchPage: React.FC = () => {
   const [elapsed, setElapsed] = useState(0);
   const [resultsCount, setResultsCount] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    if (smilesInput) setQuery(smilesInput);
+  }, [smilesInput]);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();

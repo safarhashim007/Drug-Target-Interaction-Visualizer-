@@ -137,7 +137,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="h-screen max-h-screen w-full bg-[#f5f5f7] flex flex-col justify-between text-gray-900 font-sans select-none overflow-hidden">
+    <div className="liquid-login h-screen max-h-screen w-full flex flex-col justify-between text-gray-900 font-sans select-none overflow-hidden">
       {/* ── Top Header Navigation Bar ── */}
       <header className="w-full px-6 py-3 flex items-center justify-between shrink-0 z-20">
         <div className="flex items-center gap-2.5">

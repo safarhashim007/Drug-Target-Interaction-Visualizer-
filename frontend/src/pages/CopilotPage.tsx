@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import apiClient from '@/services/apiClient';
 import {
@@ -42,6 +42,11 @@ export const CopilotPage: React.FC = () => {
       text: 'Hello! I am your AI Drug Discovery Copilot. Run an automated discovery workflow or ask me questions regarding binding affinity, active site interactions, ADMET liabilities, or lead optimization.',
     },
   ]);
+
+  useEffect(() => {
+    if (smilesInput) setQuery(smilesInput);
+    if (targetInput) setTarget(targetInput);
+  }, [smilesInput, targetInput]);
 
   const handleRunWorkflow = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,10 +116,10 @@ export const CopilotPage: React.FC = () => {
       <div className="glass-panel p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-emerald-600" />
-          <h2 className="text-base font-bold text-gray-900">AI Drug Discovery Copilot & Research Assistant</h2>
+          <h2 className="text-base font-bold text-gray-900">Research copilot</h2>
         </div>
         <p className="text-xs text-gray-500">
-          Automated multi-stage discovery orchestrator: Descriptors → ADMET → Affinity → Virtual Screening → Docking → Repurposing → Lead Optimization.
+          A guided research workflow for descriptors, ADMET, affinity, screening, spatial context, repurposing and lead optimisation.
         </p>
 
         {/* Input Form */}
@@ -249,7 +254,7 @@ export const CopilotPage: React.FC = () => {
       <div className="glass-panel p-5 space-y-4">
         <div className="flex items-center gap-2 pb-2 border-b border-gray-100">
           <Bot className="w-4 h-4 text-emerald-600" />
-          <h3 className="text-sm font-bold text-gray-900">Interactive Research Assistant Chat</h3>
+          <h3 className="text-sm font-bold text-gray-900">Research conversation</h3>
         </div>
 
         <div className="h-72 overflow-y-auto space-y-3.5 p-4 bg-white/60 border border-gray-100 rounded-2xl text-xs shadow-inner">
