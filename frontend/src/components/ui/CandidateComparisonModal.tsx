@@ -77,9 +77,12 @@ export const CandidateComparisonModal: React.FC<CandidateComparisonModalProps> =
         target: targetSymbol,
         candidates: listToRun,
       });
-      if (id === requestId.current) setResponse(res);
+      if (id !== requestId.current) return false;
+      setResponse(res);
+      return true;
     } catch (err) {
       if (id === requestId.current) setError('Evaluation failed. Check each SMILES and retry. No ranking is available for this request.');
+      return false;
     } finally {
       if (id === requestId.current) setLoading(false);
     }
@@ -96,7 +99,7 @@ export const CandidateComparisonModal: React.FC<CandidateComparisonModalProps> =
 
   if (!isOpen) return null;
 
-  const handleAddCandidate = (e: React.FormEvent) => {
+  const handleAddCandidate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSmiles.trim()) return;
     const added = [
@@ -106,10 +109,11 @@ export const CandidateComparisonModal: React.FC<CandidateComparisonModalProps> =
         smiles: newSmiles.trim(),
       },
     ];
-    setCandidatesList(added);
-    setNewName('');
-    setNewSmiles('');
-    runPrioritization(added);
+    if (await runPrioritization(added)) {
+      setCandidatesList(added);
+      setNewName('');
+      setNewSmiles('');
+    }
   };
 
   const handleSort = (field: keyof PrioritizedCandidateItem) => {
