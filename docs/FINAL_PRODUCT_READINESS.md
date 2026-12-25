@@ -84,3 +84,20 @@ all of the following are complete:
 Molevia can now be demonstrated as an **evidence-aware computational candidate
 prioritization research beta**. It should not be sold or presented as a validated
 medical, clinical, assay-predictive or autonomous drug-discovery system.
+
+
+## Research-beta engineering verification — 2026-12-25
+
+PR #2 and its post-merge main run passed: 401 tests, 90.69% repository-wide
+coverage (existing configuration includes tests), no pytest warnings, Bandit,
+and backend/frontend Docker builds. SQLite connections now close after commit
+or rollback, UTC timestamps include a timezone, and constant-input correlations
+retain their neutral sentinel without emitting SciPy warnings.
+
+The reconstructed model was reloaded locally in a separate process after digest
+verification, accepted 1,172 features and returned a finite prediction. The local
+check is a functional smoke test, not an independent scientific evaluation.
+
+A hosted deployment and a complete interactive browser walkthrough have not been
+verified. Existing deployment credentials still require owner rotation. Dependency
+build warnings, including GitHub Action Node deprecations, may remain.
