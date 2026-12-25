@@ -1,0 +1,60 @@
+{
+  "counts": {
+    "by_split": {
+      "test": 1231,
+      "train": 9594,
+      "validation": 1155
+    },
+    "curated": 11980,
+    "source_measurements": 22528,
+    "unique_scaffolds": {
+      "test": 287,
+      "train": 2108,
+      "validation": 270
+    }
+  },
+  "created_at": "2026-12-25T07:44:49.319356+00:00",
+  "curation": {
+    "affinity_types": [
+      "KI"
+    ],
+    "deduplication": "canonical_smiles,target_uniprot,affinity_type",
+    "organism": "Homo sapiens",
+    "protein_complexity": "single chain only",
+    "relation": "="
+  },
+  "exclusions": {
+    "censored_measurement": 2997,
+    "duplicate_compound_target_measurement": 1179,
+    "invalid SMILES": 1,
+    "invalid_target_sequence": 4,
+    "missing_target_uniprot": 885,
+    "non_human_assay": 5482
+  },
+  "name": "bindingdb_human_single_protein_ki_affinity",
+  "output": {
+    "path": "../affinity-recovery/processed/bindingdb_affinity_2026.12.25-r1.csv",
+    "sha256": "47ab13327293786b1c49875e7adae48b573131e1c8e17fc07bed61240897b1c5"
+  },
+  "source": {
+    "dataset": "BindingDB curated articles",
+    "license_requirement": "BindingDB-curated rows only; retain BindingDB attribution and changed-data notice.",
+    "path": "../affinity-recovery/BindingDB_BindingDB_Articles_202612_tsv.zip",
+    "release": "BindingDB_BindingDB_Articles_202612_tsv.zip",
+    "sha256": "46d8c7b8f576399a8279f54d9b69f11a2eb2be774ceb2a855189ac6eeb400669",
+    "url": "https://www.bindingdb.org/rwd/bind/downloads/BindingDB_BindingDB_Articles_202612_tsv.zip",
+    "retrieved_at": "2026-12-25",
+    "publisher_md5": "561edc60b532e65793a544e9617a7397"
+  },
+  "split": {
+    "ratios": {
+      "test": 0.1,
+      "train": 0.8,
+      "validation": 0.1
+    },
+    "seed": 20260820,
+    "strategy": "global Bemis-Murcko scaffold-disjoint hash split"
+  },
+  "status": "curated_real_data_pending_independent_review",
+  "version": "2026.12.25-r1"
+}

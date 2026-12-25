@@ -1,185 +1,136 @@
-# Molevia AI — Evidence-Aware Molecular Prioritization Workspace
+# Molevia AI
 
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
-[![React 19](https://img.shields.io/badge/react-19-61dafb.svg)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/typescript-5.0%2B-3178c6.svg)](https://www.typescriptlang.org/)
-[![TailwindCSS](https://img.shields.io/badge/tailwindcss-4.0-38bdf8.svg)](https://tailwindcss.com/)
-[![Render Deployable](https://img.shields.io/badge/deploy-Render-46E3B7.svg)](https://render.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+Evidence-aware molecular exploration and prioritization for research.
 
-**Molevia AI** is an evidence-aware molecular prioritization workspace for organising descriptors, public-source context, 3D visualisation and transparent exploratory rules. It is not a substitute for experimentally validated affinity, docking, ADMET or selectivity evidence.
+[![CI](https://github.com/safarhashim007/Drug-Target-Interaction-Visualizer-/actions/workflows/ci.yml/badge.svg)](https://github.com/safarhashim007/Drug-Target-Interaction-Visualizer-/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **Research-beta status.** Molevia supports transparent hypothesis prioritisation and demonstration workflows. Its affinity research baseline is not loaded in the app, native Vina/GNINA execution is not bundled, and all computational outputs require expert and experimental review. See [product readiness](docs/FINAL_PRODUCT_READINESS.md).
+**Research beta.** Explore molecular structures, descriptors, public-source evidence,
+and explicitly labelled screening rules in one workspace. The real-data affinity
+baseline is reproducible as a separate research artifact. Production integration
+requires scientific review and external validation.
 
----
+## What you can demonstrate
 
-## 🎯 Problem Statement
+- Analyze a SMILES structure with RDKit physicochemical descriptors and structural alerts.
+- Inspect compound and target context from PubChem and RCSB, with source limitations.
+- Explore 3D molecular conformers and receptor context.
+- Compare candidates, organize research projects, and export reports.
+- Review exploratory ADMET, affinity and composite prioritization signals with method labels.
 
-Early-stage drug discovery is slowed down by fragmented computational tools, high cognitive load, and lack of explainability. Researchers and computational chemists must navigate disjointed command-line utilities and web servers to compute descriptors, predict target affinity, evaluate ADMET risks, run docking simulations, and manually synthesize findings into actionable reports.
+Native Vina/GNINA execution is not bundled. BBB and solubility artifacts use
+synthetic rule-labelled training data. Displayed screening confidence is not
+calibrated assay evidence. See [readiness and limits](docs/FINAL_PRODUCT_READINESS.md).
 
----
+## Research evidence
 
-## 💡 Solution
+One fixed ExtraTrees configuration predicts **pKi** from ligand and protein-sequence
+features using BindingDB literature-curated human single-chain exact Ki records.
+Global Bemis–Murcko scaffold splitting keeps train, validation and test scaffolds separate.
 
-**Molevia AI** unifies the entire computational discovery pipeline into a single, cohesive scientific workstation:
+| Reproduction, 2026-12-25 | Result |
+| --- | ---: |
+| Train / validation / test records | 9,594 / 1,155 / 1,231 |
+| Held-out MAE | 0.6774 pKi |
+| Held-out RMSE | 0.8927 pKi |
+| Held-out Spearman | 0.7240 |
+| Empirical interval coverage, nominal 90% | 94.23% |
 
-- 🔬 **Compound Analysis & Descriptors**: Instant canonical SMILES resolution, PubChem lookup, and RDKit physicochemical descriptors (MW, LogP, TPSA, HBD, HBA, Rotatable Bonds).
-- 🎯 **Compound–Target Screening Signals**: Transparent descriptor-based comparisons and curated-target exploration for hypothesis review.
-- 🧬 **3D Active Site & Conformer Viewer**: Interactive 3Dmol.js rendering of RDKit conformers and PDB-derived receptor context. Native docking is not bundled or executed.
-- 🧪 **Exploratory ADMET Flags**: ESOL and medicinal-chemistry rule-based screens, labelled with their method and limitations.
-- 📄 **Research Report Generator**: One-click synthesis of molecular properties, source context and exploratory-screening outputs, with export to Markdown, CSV, JSON and PDF.
-- 🕸️ **Biomedical Knowledge Graph**: 2-hop heterogeneous biological network exploration for drug repurposing across diseases and clinical indications.
+This reproduces the historical internal experiment; it is not an independent
+external evaluation. See the [reproduction record](validation/AFFINITY_REPRODUCTION_2026.12.25.md),
+[original report](validation/REAL_AFFINITY_BASELINE_REPORT.md), and
+[dataset protocol](data/real/affinity/DATASET_PROTOCOL.md).
+Raw records and trained research artifacts are kept outside Git.
 
----
+## Run locally
 
-## 🏗️ System Architecture
+Use Python 3.13 (the CI/Docker version), Node.js 22.12+ and npm.
 
-```text
-+-------------------------------------------------------------+
-|                  React 19 / TypeScript UI                   |
-|   (Interactive 3Dmol.js / Cytoscape Graph / Recharts Data)  |
-+-------------------------------------------------------------+
-                              │
-                              ▼  REST API (/api/v1)
-+-------------------------------------------------------------+
-|              Flask 3.0 Production Service Layer             |
-|        (CORS / Rate Limiter / Structured Logs / Metrics)    |
-+-------------------------------------------------------------+
-                              │
-       ┌──────────────────────┼──────────────────────┐
-       ▼                      ▼                      ▼
-+--------------+      +--------------+      +------------------+
-| RDKit Engine |      | Rule Screens |      | 3D Context Viewer|
-| (Descriptors)|      | (ADMET/ESOL) |      | (No native docking)|
-+--------------+      +--------------+      +------------------+
-       │                      │                      │
-       └──────────────────────┼──────────────────────┘
-                              │
-                              ▼
-+-------------------------------------------------------------+
-|               AI Research Report Generator                  |
-|    (Structured In Silico Synthesis & Explainability Engine) |
-+-------------------------------------------------------------+
-```
-
----
-
-## 🚀 Deployment on Render
-
-Molevia AI includes configuration for deployment on [Render](https://render.com) via Docker. Authentication settings must be provisioned before startup.
-
-### Deployment configuration
-
-The repository includes Render/Docker configuration. A live deployment has not
-been verified as part of the research-beta release.
-
-1. Fork or push this repository to GitHub.
-2. In Render, create a new **Web Service** and select your GitHub repository.
-3. Choose **Docker** as the environment (Render automatically reads `render.yaml` & `Dockerfile`).
-4. Provision the required environment variables (never commit the values):
-   - `SECRET_KEY`: generate a fresh random value (at least 32 characters).
-   - `AUTH_DEMO_USERNAME`: choose a unique username.
-   - `AUTH_DEMO_PASSWORD`: choose a unique password of at least 12 characters, different from the username.
-   - `PORT`: `5000`
-   - `DEBUG`: `false`
-   - `LOG_LEVEL`: `INFO`
-5. Click **Create Web Service**. Render builds the React frontend, packages Python dependencies, and starts Gunicorn after configuration is supplied.
-
----
-
-## 💻 Local Quickstart
-
-### Option A: Local Python & Node Setup
-
-#### 1. Backend Setup (Python 3.11+)
 ```bash
-# Clone the repository
 git clone https://github.com/safarhashim007/Drug-Target-Interaction-Visualizer-.git
 cd Drug-Target-Interaction-Visualizer-
-
-# Create and activate virtual environment
-python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-
-# Copy the environment template, then fill the three required values in .env
 cp .env.example .env
-# Generate a fresh secret with: python -c "import secrets; print(secrets.token_hex(32))"
-# Edit .env locally before continuing; do not commit it.
+```
+
+Edit `.env` with a unique `AUTH_DEMO_USERNAME`, an `AUTH_DEMO_PASSWORD` of at least
+12 characters, and a fresh `SECRET_KEY` of at least 32 characters.
+Generate a key locally with `python -c "import secrets; print(secrets.token_hex(32))"`.
+Never commit these values. Rotate previously exposed passwords and signing keys
+in existing deployments; a code update cannot perform that rotation for you.
+
+Load the environment and start Flask:
+
+```bash
 set -a
 source .env
 set +a
-
-# Start backend server (port 5001)
-python3 app.py
+python app.py
 ```
 
-#### 2. Frontend Setup (Node.js 18+)
+In a second terminal:
+
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser.
+Open **http://localhost:3000**. The frontend proxies API requests to Flask on
+port **5001**. PubChem/RCSB lookups require internet access; Redis has an in-memory
+fallback. Passkeys require a compatible authenticator and correct origin settings.
 
----
+Alternatively, populate `.env` then run `docker compose up --build` and open
+**http://localhost**. A public hosted deployment has not been verified.
 
-### Option B: Docker Compose
+## Five-minute demo
 
-Create and populate `.env` as above before starting Compose. Existing deployments must rotate all previously exposed credentials and the session signing key; reusing them is unsafe. Rotating the signing key invalidates existing sessions.
+1. Sign in using the credentials you configured.
+2. Analyze aspirin using SMILES `CC(=O)OC1=CC=CC=C1C(=O)O`.
+3. Inspect descriptors, structure and the labels on exploratory screening outputs.
+4. Compare with ethanol, `CCO`, and inspect the research workspace.
+5. Export a report and explain the difference between rule-based output and the
+   separate BindingDB experiment.
 
-```bash
-docker compose up -d --build
-```
-Access the application at `http://localhost:80`.
+These are demonstration inputs; this walkthrough is not a recorded browser acceptance test.
 
----
-
-## 📡 Core REST API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `POST` | `/api/v1/analyze` | Full compound descriptor & target analysis pipeline |
-| `GET` | `/api/v1/compound` | PubChem identifier lookup by name or SMILES |
-| `POST` | `/api/v1/predict-admet` | Return labelled exploratory ADMET screening flags |
-| `POST` | `/api/v1/predict-affinity` | Return an exploratory compound–target screening signal |
-| `POST` | `/api/v1/screen-targets` | Explore a curated protein-target panel with method limitations |
-| `POST` | `/api/v1/dock-molecule` | Prepare a 3D viewer context and empirical reference score; no native docking |
-| `POST` | `/api/v1/repurpose-drug` | Multi-vector disease candidate repurposing |
-| `POST` | `/api/v1/optimize-lead` | Pareto multi-objective optimization & bioisosteres |
-| `GET` | `/api/v1/graph-statistics` | Biomedical Knowledge Graph node & edge metrics |
-| `GET` | `/api/v1/health` | Service health status & subsystem check |
-
----
-
-## 🧪 Quality Verification & Test Suite
-
-Verify complete test suite and code health:
+## Verify the software
 
 ```bash
-# 1. Run all backend unit and integration tests
-python3 -m pytest tests/ -v
-
-# 2. Build Frontend Production Bundle
+pytest --cov=. --cov-report=term-missing --cov-fail-under=90
+bandit -r ai/ api/ services/ -x tests/
 cd frontend
+npm ci
 npm run build
 ```
 
----
+Install Bandit separately with `pip install bandit` if needed.
+The reliability/evidence PR passed **401 tests**, **90.69% coverage**, no pytest
+warnings, Bandit, and backend/frontend Docker builds. The workflow badge links to
+current results. Coverage follows the existing repository-wide configuration,
+which includes test files. Third-party build warnings can still occur.
 
-## ⚠️ Scientific Disclaimer
+## Reproduce the research
 
-> **Molevia AI provides computational research assistance.** Predictions, scoring metrics, and generated insights are intended for preliminary in silico screening and research exploration. All computational hypotheses require formal in vitro and experimental validation.
+Follow [the reproduction record](validation/AFFINITY_REPRODUCTION_2026.12.25.md)
+for the exact archive, hashes, environment and fixed training configuration.
+Use [the bundle verifier](scripts/verify_affinity_research_bundle.py) before
+loading a locally obtained research artifact. Verification checks consistency
+with recorded metadata; it does not establish scientific validity.
 
-For the current real-data baseline, exact held-out metrics, source provenance and
-release gates, see [the readiness report](docs/FINAL_PRODUCT_READINESS.md) and
-[the affinity baseline report](validation/REAL_AFFINITY_BASELINE_REPORT.md).
+## Architecture
 
----
+React 19 + TypeScript → Flask REST API → RDKit analysis and public-source services.
+Redis caching, Prometheus metrics and OpenTelemetry support service operation.
+SQLite stores passkey credentials. Research curation, training and validation are
+separate scripts with versioned manifests and recorded data provenance.
 
-## 📄 License
+## License and scope
 
-Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for details.
+Code: [MIT](LICENSE). BindingDB-curated data requires attribution under its own
+terms; imported sources can have different licenses. See the dataset protocol.
+
+Molevia is for computational research and education. Outputs require expert
+interpretation and experimental validation before scientific or clinical use.

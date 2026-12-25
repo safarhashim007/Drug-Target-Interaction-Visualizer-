@@ -27,6 +27,8 @@ held-out test set of 1,231 records. Its held-out result is MAE 0.6770, RMSE
 0.8918 and Spearman rho 0.7251. See
 [REAL_AFFINITY_BASELINE_REPORT.md](../validation/REAL_AFFINITY_BASELINE_REPORT.md).
 
+On 2026-12-25 the historical curated dataset was reconstructed from the December release and the model refit using the original fixed configuration. The held-out MAE was 0.6774, RMSE 0.8927, Spearman 0.7240, and empirical interval coverage 94.23%. This is a reproduction, not independent validation. See [reproduction evidence](../validation/AFFINITY_REPRODUCTION_2026.12.25.md).
+
 This model is intentionally not loaded by the production API/UI. Its result is
 not evidence of prospective performance, docking quality, ADMET validity, or
 clinical utility.
@@ -82,3 +84,20 @@ all of the following are complete:
 Molevia can now be demonstrated as an **evidence-aware computational candidate
 prioritization research beta**. It should not be sold or presented as a validated
 medical, clinical, assay-predictive or autonomous drug-discovery system.
+
+
+## Research-beta engineering verification — 2026-12-25
+
+PR #2 and its post-merge main run passed: 401 tests, 90.69% repository-wide
+coverage (existing configuration includes tests), no pytest warnings, Bandit,
+and backend/frontend Docker builds. SQLite connections now close after commit
+or rollback, UTC timestamps include a timezone, and constant-input correlations
+retain their neutral sentinel without emitting SciPy warnings.
+
+The reconstructed model was reloaded locally in a separate process after digest
+verification, accepted 1,172 features and returned a finite prediction. The local
+check is a functional smoke test, not an independent scientific evaluation.
+
+A hosted deployment and a complete interactive browser walkthrough have not been
+verified. Existing deployment credentials still require owner rotation. Dependency
+build warnings, including GitHub Action Node deprecations, may remain.
