@@ -5,6 +5,7 @@ application-flow tests, not proof of biometric or WebAuthn cryptographic securit
 """
 
 import sqlite3
+from contextlib import closing
 from types import SimpleNamespace
 
 import pytest
@@ -124,7 +125,7 @@ def test_origin_rejected_before_registration_verification(tmp_path):
 
 def test_legacy_passkey_schema_migration(tmp_path):
     path = tmp_path / "legacy.db"
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute(
             """CREATE TABLE passkeys (
                 credential_id BLOB PRIMARY KEY, user_name TEXT NOT NULL,
@@ -139,3 +140,23 @@ def test_legacy_passkey_schema_migration(tmp_path):
     service = PasskeyService(str(path), "localhost", "Test", ["http://localhost"])
     assert service.get_master_status()["enrolled"] is True
     assert service._credential_by_id(b"old-id").person_name == "Primary Researcher (Master Key)"
+
+
+def test_sqlite_transaction_closes_and_rolls_back(tmp_path):
+    service = PasskeyService(str(tmp_path / "keys.db"), "localhost", "Test", [])
+    with service._connection() as connection:
+        connection.execute(
+            "INSERT INTO passkeys (credential_id, user_name, public_key) VALUES (?, ?, ?)",
+            (b"first", "researcher", b"public"),
+        )
+    with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+        connection.execute("SELECT 1")
+    assert service.has_passkey("researcher")
+
+    with pytest.raises(RuntimeError, match="abort"):
+        with service._connection() as failed:
+            failed.execute("DELETE FROM passkeys")
+            raise RuntimeError("abort")
+    with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+        failed.execute("SELECT 1")
+    assert service.has_passkey("researcher")
