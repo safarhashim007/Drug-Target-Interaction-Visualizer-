@@ -8,6 +8,34 @@ security headers, health/version status, and error handling.
 import json
 from typing import Any
 
+import pytest
+
+from utils.exceptions import InvalidCompoundError
+
+
+@pytest.fixture
+def offline_pubchem(monkeypatch):
+    """Synthetic response fixture for route behavior, not a live API test."""
+    from services import pubchem_service
+
+    aspirin_smiles = "CC(=O)OC1=CC=CC=C1C(=O)O"
+
+    def lookup(query):
+        if query.strip().lower() != "aspirin":
+            raise InvalidCompoundError(query)
+        return {
+            "name": "Aspirin", "smiles": aspirin_smiles, "cid": 2244,
+            "formula": "C9H8O4", "mw": 180.16, "logp": 1.2,
+            "tpsa": 63.6, "hbd": 1, "hba": 4, "rot": 3,
+        }
+
+    monkeypatch.setattr(pubchem_service, "lookup_compound", lookup)
+    monkeypatch.setattr(
+        pubchem_service,
+        "get_compound_name",
+        lambda smiles, mol: "Aspirin" if smiles == aspirin_smiles else "Test compound",
+    )
+
 
 class TestIndexRoute:
     """Tests for GET /"""
@@ -72,6 +100,7 @@ class TestOpenApiDocumentation:
         assert "swagger" in data or "openapi" in data
 
 
+@pytest.mark.usefixtures("offline_pubchem")
 class TestCompoundRoute:
     """Tests for GET /api/compound and /api/v1/compound"""
 
@@ -104,6 +133,7 @@ class TestCompoundRoute:
         assert data["smiles"] == "CC(=O)OC1=CC=CC=C1C(=O)O"
 
 
+@pytest.mark.usefixtures("offline_pubchem")
 class TestAnalyzeRoute:
     """Tests for POST /api/analyze and /api/v1/analyze"""
 

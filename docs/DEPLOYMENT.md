@@ -7,6 +7,8 @@ Version 4.3 adds production-grade containerization, Kubernetes topologies, GitHu
 
 ## 1. Local Production Stack (`docker-compose`)
 
+Populate an ignored local `.env` (see [.env.example](../.env.example)) with fresh `SECRET_KEY`, `AUTH_DEMO_USERNAME` and `AUTH_DEMO_PASSWORD` before launching. The app refuses to start otherwise. Never reuse credentials previously published in the repository.
+
 Build and launch the complete stack locally using Docker Compose:
 
 ```bash
@@ -22,7 +24,7 @@ docker-compose up --build -d
 
 ## 2. Kubernetes Cluster Deployment (`deploy/k8s/`)
 
-Deploy to any CNCF-compliant Kubernetes cluster (GKE, EKS, AKS, minikube):
+Before applying the manifest, provision a Kubernetes Secret named `molevia-auth` with keys `SECRET_KEY`, `AUTH_DEMO_USERNAME` and `AUTH_DEMO_PASSWORD` via your secret manager. Do not commit a Secret manifest containing actual values. Then deploy:
 
 ```bash
 kubectl apply -f deploy/k8s/backend.yaml

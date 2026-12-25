@@ -12,6 +12,9 @@ Covers:
 """
 
 from typing import Any
+from unittest.mock import Mock
+
+import pytest
 
 from rdkit import Chem  # type: ignore
 
@@ -26,6 +29,21 @@ from ai.pose_analysis import analyze_pose
 from ai.protein_preparation import prepare_receptor
 from ai.protein_structure import download_structure, parse_pdb
 from schemas.docking import DockingResponse
+
+
+@pytest.fixture(autouse=True)
+def offline_rcsb(monkeypatch):
+    """A minimal synthetic PDB payload exercises retrieval without external HTTP."""
+    from ai import protein_structure
+
+    response = Mock(status_code=200)
+    response.text = (
+        "HEADER    TEST PROTEIN                            25-JUL-26   1M17\n"
+        "ATOM      1  N   MET A   1      24.000  12.000  45.000  1.00 20.00           N\n"
+        "ATOM      2  CA  MET A   1      25.000  13.000  46.000  1.00 20.00           C\n"
+        "END\n"
+    )
+    monkeypatch.setattr(protein_structure, "requests", Mock(get=Mock(return_value=response)))
 
 
 class TestProteinStructureRetrieval:

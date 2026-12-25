@@ -134,7 +134,8 @@ def analyze_scaffold(query_or_smiles: str) -> Dict[str, Any]:
             d_scaff = MurckoScaffold.GetScaffoldForMol(d_mol)
             if d_scaff and Chem.MolToSmiles(d_scaff) == scaffold_smiles:
                 frequency += 1
-        except Exception:
+        except Exception as err:
+            logger.debug("Skipping invalid reference scaffold: %s", type(err).__name__)
             continue
 
     result = ScaffoldResult(

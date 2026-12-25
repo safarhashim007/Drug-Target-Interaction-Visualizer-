@@ -135,7 +135,15 @@ def test_copilot_orchestrator() -> None:
     assert "unified_report" in res
 
 
-def test_copilot_service_and_api(client: Any) -> None:
+def test_copilot_service_and_api(client: Any, monkeypatch) -> None:
+    # Exercise the real workflow with a deterministic boundary response.
+    from services import pubchem_service
+
+    def resolve_aspirin(query):
+        assert query.lower() == "aspirin"
+        return {"name": "Aspirin", "smiles": "CC(=O)OC1=CC=CC=C1C(=O)O", "cid": 2244}
+
+    monkeypatch.setattr(pubchem_service, "lookup_compound", resolve_aspirin)
     # Synchronous API run
     resp1 = client.post(
         "/api/v1/copilot/run", json={"smiles_or_name": "Aspirin", "async_mode": False}

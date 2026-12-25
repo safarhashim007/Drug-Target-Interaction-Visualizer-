@@ -48,3 +48,7 @@ To enable **GNINA Convolutional Neural Network Docking** or **DiffDock GPU Neura
            }
    ```
 3. Set `engine="gnina"` in request body to `POST /api/v1/dock-molecule`.
+
+## Artifact trust boundary
+
+The application does not support raw `.pkl` files. Joblib artifacts are loaded only from the configured model directory; joblib is also a deserialization format capable of executing code. Only trusted, administrator-controlled artifacts should be installed there. Do not accept user-uploaded serialized models or make this directory writable by untrusted processes.

@@ -113,23 +113,21 @@ class TestModelLoaderSystem:
         cached = get_model("solubility")
         assert cached == mock_model
 
-    @patch("os.path.exists")
-    @patch("builtins.open", new_callable=MagicMock)
-    @patch("pickle.load")
-    def test_load_pickle_model(
-        self, mock_pickle_load: MagicMock, mock_open: MagicMock, mock_exists: MagicMock
-    ) -> None:
-        """Pickle model should be loaded when joblib is absent or fails."""
-        mock_exists.side_effect = lambda path: path.endswith(".pkl")
-        mock_model = MagicMock()
-        mock_pickle_load.return_value = mock_model
+    def test_raw_pickle_artifact_is_not_loaded(self, tmp_path) -> None:
+        """Legacy raw pickle files are not deserialized."""
+        from ai.model_loader import ModelRegistry
 
-        loaded = load_model("bbb")
-        assert loaded == mock_model
+        (tmp_path / "bbb.pkl").write_bytes(b"not a trusted model")
+        assert ModelRegistry(tmp_path).get_model("bbb") is None
+
+    def test_path_like_model_name_rejected(self, tmp_path) -> None:
+        from ai.model_loader import ModelRegistry
+
+        assert ModelRegistry(tmp_path).get_model("../bbb") is None
 
     @patch("os.path.exists")
-    def test_load_joblib_failure_continues_to_pickle(self, mock_exists: MagicMock) -> None:
-        """Failed joblib load should be logged and continue."""
+    def test_load_joblib_failure_returns_none(self, mock_exists: MagicMock) -> None:
+        """Failed joblib load should be logged and fall back safely."""
         mock_exists.side_effect = lambda path: path.endswith(".joblib")
         with patch("ai.model_loader.joblib") as mock_joblib:
             mock_joblib.load.side_effect = Exception("Corrupt joblib file")

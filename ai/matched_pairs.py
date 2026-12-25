@@ -174,7 +174,8 @@ def analyze_matched_pairs(smiles: str) -> List[Dict[str, Any]]:
                         is_valid_molecule=True,
                     )
                     matched_pairs.append(pair)
-                except Exception:
+                except Exception as err:
+                    logger.debug("Skipping invalid matched-pair candidate: %s", type(err).__name__)
                     continue
         except Exception as err:
             logger.debug(f"Transformation {trans.name} failed: {err}")

@@ -8,7 +8,10 @@ services:
     ports:
       - "5000:5000"
     environment:
-      - FLASK_ENV=production
+      - APP_ENV=production
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY}
+      - AUTH_DEMO_USERNAME=${AUTH_DEMO_USERNAME:?Set AUTH_DEMO_USERNAME}
+      - AUTH_DEMO_PASSWORD=${AUTH_DEMO_PASSWORD:?Set AUTH_DEMO_PASSWORD}
       - REDIS_URL=redis://redis:6379/0
     depends_on:
       - redis

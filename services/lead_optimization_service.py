@@ -95,8 +95,8 @@ def run_lead_optimization(
     try:
         baseline_score = resp.get("baseline", {}).get("total_score", 0.0)
         AVERAGE_OPTIMIZATION_SCORE.set(baseline_score)
-    except Exception:
-        pass
+    except Exception as err:
+        logger.warning("Could not record optimization metric: %s", type(err).__name__)
 
     global_cache.set(cache_key, resp, ttl=3600)
     return resp
