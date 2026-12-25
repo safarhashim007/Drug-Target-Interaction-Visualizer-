@@ -27,6 +27,8 @@ held-out test set of 1,231 records. Its held-out result is MAE 0.6770, RMSE
 0.8918 and Spearman rho 0.7251. See
 [REAL_AFFINITY_BASELINE_REPORT.md](../validation/REAL_AFFINITY_BASELINE_REPORT.md).
 
+On 2026-12-25 the historical curated dataset was reconstructed from the December release and the model refit using the original fixed configuration. The held-out MAE was 0.6774, RMSE 0.8927, Spearman 0.7240, and empirical interval coverage 94.23%. This is a reproduction, not independent validation. See [reproduction evidence](../validation/AFFINITY_REPRODUCTION_2026.12.25.md).
+
 This model is intentionally not loaded by the production API/UI. Its result is
 not evidence of prospective performance, docking quality, ADMET validity, or
 clinical utility.

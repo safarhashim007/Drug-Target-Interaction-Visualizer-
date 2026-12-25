@@ -1,0 +1,45 @@
+{
+  "algorithm": "ExtraTreesRegressor",
+  "artifact": {
+    "path": "../affinity-recovery/models/binding_affinity_2026.12.25-r1.joblib",
+    "sha256": "5b8e738adb9601eeb76f0cef720ed69d7db8b1e77ccc0583c6749808ebc6f928"
+  },
+  "conformal_interval": {
+    "level": 0.9,
+    "test_empirical_coverage": 0.9423,
+    "validation_absolute_residual_quantile": 1.7679
+  },
+  "created_at": "2026-12-25T07:47:39.318341+00:00",
+  "dataset": "../affinity-recovery/processed/bindingdb_affinity_2026.12.25-r1.csv",
+  "dataset_version": "2026.12.25-r1",
+  "endpoint": "pKi (exact Ki measurements in nM transformed to -log10(M))",
+  "feature_definition": "Molevia interaction features: 1034 ligand descriptors/fingerprint + source target-sequence descriptors/embedding/cross-features",
+  "feature_dim": 1172,
+  "limitations": [
+    "The frozen data manifest remains pending independent review.",
+    "No calibration, uncertainty model, external dataset evaluation, or prospective validation has been completed.",
+    "This artifact is intentionally not loaded by the production application."
+  ],
+  "model_status": "research_only_not_deployable",
+  "record_counts": {
+    "test": 1231,
+    "train": 9594,
+    "validation": 1155
+  },
+  "test": {
+    "mae": 0.6774,
+    "rmse": 0.8927,
+    "spearman_rho": 0.724
+  },
+  "training_policy": "single fixed configuration; validation and test splits were never used for fitting",
+  "unique_targets": {
+    "test": 174,
+    "train": 292,
+    "validation": 177
+  },
+  "validation": {
+    "mae": 0.8027,
+    "rmse": 1.0698,
+    "spearman_rho": 0.6693
+  }
+}
