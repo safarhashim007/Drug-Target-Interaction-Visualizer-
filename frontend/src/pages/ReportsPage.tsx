@@ -6,15 +6,19 @@ import { formatReportAsMarkdown } from '@/services/reportService';
 import apiClient from '@/services/apiClient';
 
 export const ReportsPage: React.FC = () => {
-  const { smilesInput, targetInput, report, setSmilesInput, selectedReportType } = useAppStore();
+  const { smilesInput, targetInput, report, setReport, setSmilesInput, selectedReportType } = useAppStore();
   const [customSmiles, setCustomSmiles] = useState(smilesInput || '');
   const [analysisData, setAnalysisData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const fetchCompoundAnalysis = async (query?: string) => {
     const input = query !== undefined ? query : (customSmiles || smilesInput);
     if (!input.trim()) return;
     setLoading(true);
+    setError('');
+    setAnalysisData(null);
+    setReport({ status: 'idle', data: null, error: null });
     try {
       const res: any = await apiClient.post('/analyze', {
         smiles: input.trim(),
@@ -25,11 +29,7 @@ export const ReportsPage: React.FC = () => {
         setSmilesInput(res.smiles);
       }
     } catch (e) {
-      setAnalysisData({
-        name: 'Aspirin',
-        smiles: input.trim(),
-        descriptors: { mw: 180.16, logp: 1.19, tpsa: 63.6, hbd: 1, hba: 4, rot_bonds: 3 },
-      });
+      setError('Analysis failed. Check the backend connection and retry; no report data was generated.');
     } finally {
       setLoading(false);
     }
@@ -50,6 +50,7 @@ export const ReportsPage: React.FC = () => {
   };
 
   const handleDownload = (format: string) => {
+    if (!analysisData || loading) return;
     const compound = analysisData?.name || 'compound';
     const filenameBase = `molevia_report_${compound.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
 
@@ -73,14 +74,14 @@ export const ReportsPage: React.FC = () => {
         ['Compound', analysisData?.name || customSmiles || smilesInput, ''],
         ['Target', targetInput || 'COX2', ''],
         ['SMILES', customSmiles || smilesInput, ''],
-        ['Molecular Weight', desc.mw || '180.16', 'g/mol'],
-        ['LogP', desc.logp || '1.19', ''],
-        ['TPSA', desc.tpsa || '63.6', 'Å²'],
-        ['H-Bond Donors', desc.hbd || '1', ''],
-        ['H-Bond Acceptors', desc.hba || '4', ''],
-        ['Rotatable Bonds', desc.rot_bonds || '3', ''],
+        ['Molecular Weight', desc.mw ?? 'Not supplied', 'g/mol'],
+        ['LogP', desc.logp ?? 'Not supplied', ''],
+        ['TPSA', desc.tpsa ?? 'Not supplied', 'Å²'],
+        ['H-Bond Donors', desc.hbd ?? 'Not supplied', ''],
+        ['H-Bond Acceptors', desc.hba ?? 'Not supplied', ''],
+        ['Rotatable Bonds', desc.rot_bonds ?? 'Not supplied', ''],
       ];
-      const csvContent = 'data:text/csv;charset=utf-8,' + csvRows.map((e) => e.join(',')).join('\n');
+      const csvContent = 'data:text/csv;charset=utf-8,' + csvRows.map(row => row.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
       const encodedUri = encodeURI(csvContent);
       const link = document.createElement('a');
       link.href = encodedUri;
@@ -168,6 +169,7 @@ export const ReportsPage: React.FC = () => {
         </form>
       </div>
 
+      {error && <p role="alert" className="text-red-700">{error}</p>}
       {/* 2. AI Scientific Report Section */}
       <div className="space-y-3">
         {loading ? (
@@ -201,6 +203,7 @@ export const ReportsPage: React.FC = () => {
                 <p className="text-xs text-gray-500 mt-1 leading-relaxed">{desc}</p>
               </div>
               <button
+                disabled={!analysisData || loading}
                 onClick={() => handleDownload(format)}
                 className="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm active:scale-[0.98]"
               >
