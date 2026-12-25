@@ -20,6 +20,23 @@ spec:
         ports:
         - containerPort: 5000
         env:
+        - name: APP_ENV
+          value: production
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: molevia-auth
+              key: SECRET_KEY
+        - name: AUTH_DEMO_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: molevia-auth
+              key: AUTH_DEMO_USERNAME
+        - name: AUTH_DEMO_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: molevia-auth
+              key: AUTH_DEMO_PASSWORD
         - name: REDIS_URL
           value: "redis://dtiv-redis:6379/0"
         resources:

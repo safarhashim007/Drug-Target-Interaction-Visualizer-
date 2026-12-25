@@ -22,14 +22,13 @@ class BaseConfig:
     TESTING: bool = False
     HOST: str = os.environ.get("HOST", "0.0.0.0")
     PORT: int = int(os.environ.get("PORT", 5001))
-    SECRET_KEY: str = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
+    SECRET_KEY: str = os.environ.get("SECRET_KEY", "")
     MAX_PAYLOAD_SIZE: int = int(os.environ.get("MAX_PAYLOAD_SIZE", 2 * 1024 * 1024))  # 2MB
 
     # ── Authentication / WebAuthn ────────────────────────────────────────
-    # These defaults keep the existing local demo account working. Production
-    # deployments must supply a strong SECRET_KEY and explicit WebAuthn values.
-    AUTH_DEMO_USERNAME: str = os.environ.get("AUTH_DEMO_USERNAME", "safar@2006")
-    AUTH_DEMO_PASSWORD: str = os.environ.get("AUTH_DEMO_PASSWORD", "safar@2006")
+    # Authentication secrets must be provisioned explicitly in every environment.
+    AUTH_DEMO_USERNAME: str = os.environ.get("AUTH_DEMO_USERNAME", "")
+    AUTH_DEMO_PASSWORD: str = os.environ.get("AUTH_DEMO_PASSWORD", "")
     WEBAUTHN_RP_ID: str = os.environ.get("WEBAUTHN_RP_ID", "localhost")
     WEBAUTHN_RP_NAME: str = os.environ.get("WEBAUTHN_RP_NAME", "Molevia AI")
     WEBAUTHN_ORIGINS: str = os.environ.get(
@@ -138,6 +137,28 @@ def get_config(env_name: str | None = None) -> Type[BaseConfig]:
         env_name = os.environ.get("APP_ENV") or os.environ.get("FLASK_ENV") or "development"
     env_clean = env_name.lower().strip()
     return CONFIG_MAP.get(env_clean, DevelopmentConfig)
+
+
+def validate_auth_config(config_class: Type[BaseConfig]) -> None:
+    """Fail closed before serving requests; never include secret values in errors."""
+    username = config_class.AUTH_DEMO_USERNAME
+    password = config_class.AUTH_DEMO_PASSWORD
+    secret_key = config_class.SECRET_KEY
+    missing = [
+        name
+        for name, value in (
+            ("AUTH_DEMO_USERNAME", username),
+            ("AUTH_DEMO_PASSWORD", password),
+            ("SECRET_KEY", secret_key),
+        )
+        if not value or not value.strip()
+    ]
+    if missing:
+        raise RuntimeError("Missing required authentication settings: " + ", ".join(missing))
+    if len(secret_key) < 32 or secret_key.startswith(("your-secure-", "dev-secret-")):
+        raise RuntimeError("SECRET_KEY must be a fresh random value of at least 32 characters")
+    if len(password) < 12 or password.casefold() == username.casefold():
+        raise RuntimeError("AUTH_DEMO_PASSWORD must be at least 12 characters and differ from username")
 
 
 # Default active Config reference for backward compatibility

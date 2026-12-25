@@ -66,7 +66,7 @@ Early-stage drug discovery is slowed down by fragmented computational tools, hig
 
 ## 🚀 Deployment on Render
 
-Molevia AI is pre-configured for instant zero-configuration deployment on [Render](https://render.com) via Docker.
+Molevia AI includes configuration for deployment on [Render](https://render.com) via Docker. Authentication settings must be provisioned before startup.
 
 ### Deployment configuration
 
@@ -76,11 +76,14 @@ been verified as part of the research-beta release.
 1. Fork or push this repository to GitHub.
 2. In Render, create a new **Web Service** and select your GitHub repository.
 3. Choose **Docker** as the environment (Render automatically reads `render.yaml` & `Dockerfile`).
-4. Set the following environment variables (or leave defaults):
+4. Provision the required environment variables (never commit the values):
+   - `SECRET_KEY`: generate a fresh random value (at least 32 characters).
+   - `AUTH_DEMO_USERNAME`: choose a unique username.
+   - `AUTH_DEMO_PASSWORD`: choose a unique password of at least 12 characters, different from the username.
    - `PORT`: `5000`
    - `DEBUG`: `false`
    - `LOG_LEVEL`: `INFO`
-5. Click **Create Web Service**. Render builds the React frontend, packages Python dependencies, and starts Gunicorn with zero downtime.
+5. Click **Create Web Service**. Render builds the React frontend, packages Python dependencies, and starts Gunicorn after configuration is supplied.
 
 ---
 
@@ -101,6 +104,14 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 # Install dependencies
 pip install -r requirements.txt
 
+# Copy the environment template, then fill the three required values in .env
+cp .env.example .env
+# Generate a fresh secret with: python -c "import secrets; print(secrets.token_hex(32))"
+# Edit .env locally before continuing; do not commit it.
+set -a
+source .env
+set +a
+
 # Start backend server (port 5001)
 python3 app.py
 ```
@@ -117,6 +128,8 @@ Open `http://localhost:5173` in your browser.
 ---
 
 ### Option B: Docker Compose
+
+Create and populate `.env` as above before starting Compose. Existing deployments must rotate all previously exposed credentials and the session signing key; reusing them is unsafe. Rotating the signing key invalidates existing sessions.
 
 ```bash
 docker compose up -d --build

@@ -17,7 +17,7 @@ from flask_cors import CORS  # type: ignore
 from flask_limiter import Limiter  # type: ignore
 from flask_limiter.util import get_remote_address  # type: ignore
 
-from config import BaseConfig, get_config
+from config import BaseConfig, get_config, validate_auth_config
 from services.passkey_service import PasskeyService
 from utils.exceptions import AppBaseError
 from utils.logger import get_logger, log_structured
@@ -43,6 +43,8 @@ def create_app(config_class: Optional[Type[BaseConfig]] = None) -> Flask:
     """
     if config_class is None:
         config_class = get_config()
+
+    validate_auth_config(config_class)
 
     if os.path.exists(FRONTEND_DIST_DIR):
         application = Flask(__name__, static_folder=None)
