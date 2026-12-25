@@ -2,6 +2,7 @@
 Unit tests for Version 4.4 Research Workspace features and API endpoints.
 """
 
+from datetime import datetime, timedelta
 from typing import Any
 
 from workspace.comparison_engine import MoleculeComparisonEngine
@@ -16,6 +17,7 @@ def test_project_manager() -> None:
     )
     assert proj.id.startswith("proj_")
     assert proj.name == "Oncology Target Lead"
+    assert datetime.fromisoformat(proj.created_at).utcoffset() == timedelta(0)
 
     retrieved = pm.get_project(proj.id)
     assert retrieved is not None

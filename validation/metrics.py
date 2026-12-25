@@ -29,6 +29,12 @@ def compute_spearman_correlation(
     """
     if len(predictions) < 3 or len(ground_truth) < 3:
         return 0.0, 1.0
+    # Preserve the legacy neutral result for mathematically undefined constant inputs.
+    if len(predictions) == len(ground_truth) and (
+        np.all(np.asarray(predictions) == predictions[0])
+        or np.all(np.asarray(ground_truth) == ground_truth[0])
+    ):
+        return 0.0, 1.0
     res = stats.spearmanr(predictions, ground_truth)
     rho = float(res.statistic) if not math.isnan(res.statistic) else 0.0
     pval = float(res.pvalue) if not math.isnan(res.pvalue) else 1.0
@@ -42,6 +48,12 @@ def compute_pearson_correlation(
     Compute Pearson linear correlation coefficient (r) and p-value.
     """
     if len(predictions) < 3 or len(ground_truth) < 3:
+        return 0.0, 1.0
+    # Preserve the legacy neutral result for mathematically undefined constant inputs.
+    if len(predictions) == len(ground_truth) and (
+        np.all(np.asarray(predictions) == predictions[0])
+        or np.all(np.asarray(ground_truth) == ground_truth[0])
+    ):
         return 0.0, 1.0
     res = stats.pearsonr(predictions, ground_truth)
     r = float(res.statistic) if not math.isnan(res.statistic) else 0.0

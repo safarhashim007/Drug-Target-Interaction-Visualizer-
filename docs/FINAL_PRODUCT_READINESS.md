@@ -44,6 +44,25 @@ clinical utility.
 The frontend build retains two non-blocking third-party warnings from `3dmol`:
 direct `eval` in the dependency and JavaScript chunks above the size advisory.
 
+## Local research-bundle integrity check
+
+The r2 dataset and trained joblib artifact are not bundled in this repository.
+If you possess the original, authorized files and evaluation JSON, compare their
+recorded SHA-256 digests and metadata without deserializing the model:
+
+```bash
+python scripts/verify_affinity_research_bundle.py \
+  --dataset data/real/affinity/processed/bindingdb_affinity_2026.08.20-r2.csv \
+  --manifest data/real/affinity/processed/bindingdb_affinity_2026.08.20-r2.manifest.json \
+  --artifact models/research/binding_affinity_2026.08.20-r2.joblib \
+  --report models/research/binding_affinity_2026.08.20-r2.evaluation.json
+```
+
+A successful check confirms consistency with the supplied local metadata only.
+It does not establish independently authenticated training lineage, scientific
+validity, or runtime approval. Do not upload raw records or load unknown joblib
+files. The historical internal result cannot substitute for external evaluation.
+
 ## Scientific and commercial release gates
 
 The product must not be advertised as a validated drug-discovery predictor until

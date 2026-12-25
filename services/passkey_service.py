@@ -10,8 +10,9 @@ import json
 import os
 import sqlite3
 import urllib.parse
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, Optional
+from typing import Any, Dict, Iterable, Iterator, Optional
 
 try:
     from webauthn import (
@@ -68,10 +69,13 @@ class PasskeyService:
         os.makedirs(os.path.dirname(database_path), exist_ok=True)
         self._initialize_database()
 
-    def _connection(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self.database_path)
-        connection.row_factory = sqlite3.Row
-        return connection
+    @contextmanager
+    def _connection(self) -> Iterator[sqlite3.Connection]:
+        # sqlite3's own context manager commits/rolls back but does not close.
+        with closing(sqlite3.connect(self.database_path)) as connection:
+            connection.row_factory = sqlite3.Row
+            with connection:
+                yield connection
 
     def _initialize_database(self) -> None:
         with self._connection() as connection:
