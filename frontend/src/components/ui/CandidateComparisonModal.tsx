@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   Layers,
@@ -57,6 +57,8 @@ export const CandidateComparisonModal: React.FC<CandidateComparisonModalProps> =
       : DEFAULT_PRESET_CANDIDATES
   );
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const requestId = useRef(0);
   const [response, setResponse] = useState<PrioritizationResponse | null>(null);
   const [sortField, setSortField] = useState<keyof PrioritizedCandidateItem>('score');
   const [sortAsc, setSortAsc] = useState(false);
@@ -66,24 +68,30 @@ export const CandidateComparisonModal: React.FC<CandidateComparisonModalProps> =
   const [newSmiles, setNewSmiles] = useState('');
 
   const runPrioritization = async (listToRun = candidatesList) => {
+    const id = ++requestId.current;
     setLoading(true);
+    setError('');
+    setResponse(null);
     try {
       const res = await prioritizeCandidates({
         target: targetSymbol,
         candidates: listToRun,
       });
-      setResponse(res);
+      if (id === requestId.current) setResponse(res);
     } catch (err) {
-      console.error('Candidate prioritization failed:', err);
+      if (id === requestId.current) setError('Evaluation failed. Check each SMILES and retry. No ranking is available for this request.');
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   };
 
   useEffect(() => {
     if (isOpen) {
-      runPrioritization();
+      const list = initialCandidates?.length ? initialCandidates : DEFAULT_PRESET_CANDIDATES;
+      setCandidatesList(list);
+      runPrioritization(list);
     }
+    return () => { requestId.current += 1; };
   }, [isOpen, targetSymbol]);
 
   if (!isOpen) return null;
@@ -146,7 +154,7 @@ export const CandidateComparisonModal: React.FC<CandidateComparisonModalProps> =
                 </span>
               </div>
               <p className="text-xs text-gray-500">
-                Ranked using MIIS-1.1 Target-Aware Evidence Fusion (Engagement, Docking, ADMET, Drug-likeness)
+                Exploratory MIIS ranking using calculated descriptors and supplied evidence. Missing modalities retain internal baseline values; scores are not measured potency.
               </p>
             </div>
           </div>
@@ -167,10 +175,10 @@ export const CandidateComparisonModal: React.FC<CandidateComparisonModalProps> =
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1">
-                    <Award className="w-3 h-3 text-emerald-300" /> Rank #1 Lead Candidate
+                    <Award className="w-3 h-3 text-emerald-300" /> Highest heuristic score (ties possible)
                   </span>
                   <span className="text-xs text-emerald-200/80">
-                    Confidence: {Math.round(response.top_candidate.confidence * 100)}%
+                    Heuristic confidence: {Math.round(response.top_candidate.confidence * 100)}%
                   </span>
                 </div>
                 <h3 className="text-lg font-bold tracking-tight text-white">
@@ -219,6 +227,7 @@ export const CandidateComparisonModal: React.FC<CandidateComparisonModalProps> =
             </button>
           </form>
 
+          {error && <p role="alert" className="text-red-700">{error}</p>}
           {/* Comparison Table */}
           <div className="rounded-2xl bg-white border border-gray-200/80 shadow-2xs overflow-hidden">
             {loading ? (
@@ -249,7 +258,7 @@ export const CandidateComparisonModal: React.FC<CandidateComparisonModalProps> =
                         className="py-3 px-4 cursor-pointer hover:text-emerald-700"
                       >
                         <div className="flex items-center gap-1">
-                          <span>Confidence</span>
+                          <span>Heuristic confidence</span>
                           <ArrowUpDown className="w-3 h-3 text-gray-400" />
                         </div>
                       </th>
@@ -293,9 +302,9 @@ export const CandidateComparisonModal: React.FC<CandidateComparisonModalProps> =
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 text-xs">
-                    {sortedCandidates.map((cand) => (
+                    {sortedCandidates.map((cand, index) => (
                       <tr
-                        key={cand.rank}
+                        key={cand.compound_smiles + ':' + index}
                         className={`hover:bg-gray-50/60 transition-colors ${
                           cand.rank === 1 ? 'bg-emerald-50/30' : ''
                         }`}
@@ -324,13 +333,13 @@ export const CandidateComparisonModal: React.FC<CandidateComparisonModalProps> =
                           {Math.round(cand.confidence * 100)}%
                         </td>
                         <td className="py-3.5 px-4 font-mono text-gray-700">
-                          {cand.affinity_normalized.toFixed(0)}
+                          {['Inferred Baseline', 'Unevaluated'].includes(cand.details.components.binding_affinity.status) ? 'Not evaluated' : cand.affinity_normalized.toFixed(0)}
                         </td>
                         <td className="py-3.5 px-4 font-mono text-gray-700">
-                          {cand.docking_normalized.toFixed(0)}
+                          {['Inferred Baseline', 'Unevaluated'].includes(cand.details.components.docking_quality.status) ? 'Not evaluated' : cand.docking_normalized.toFixed(0)}
                         </td>
                         <td className="py-3.5 px-4 font-mono text-gray-700">
-                          {cand.admet_normalized.toFixed(0)}
+                          {['Inferred Baseline', 'Unevaluated'].includes(cand.details.components.admet_safety.status) ? 'Not evaluated' : cand.admet_normalized.toFixed(0)}
                         </td>
                         <td className="py-3.5 px-4 font-mono text-gray-700">
                           {cand.druglikeness_normalized.toFixed(0)}

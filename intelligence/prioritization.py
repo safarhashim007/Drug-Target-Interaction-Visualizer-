@@ -5,6 +5,7 @@ Evaluates batches of small-molecule drug candidates against a therapeutic target
 computes their individual MIIS scores, and ranks them by overall priority and confidence.
 """
 
+import math
 from typing import Any, Dict, List, Optional
 
 from intelligence.models import PrioritizedCandidate
@@ -35,20 +36,39 @@ def prioritize_candidates(
     evaluated_candidates: List[PrioritizedCandidate] = []
 
     for idx, cand in enumerate(candidates):
+        from services.descriptor_service import parse_smiles, calculate_descriptors
+        from utils.exceptions import ValidationError
+
+        if not isinstance(cand, dict):
+            raise ValidationError("Each candidate must be an object.")
         smiles = cand.get("smiles") or cand.get("compound_smiles") or ""
         name = cand.get("name") or cand.get("compound_name") or f"Candidate {idx + 1}"
-        analysis = cand.get("analysis_results") or cand
+        if not isinstance(smiles, str) or not smiles.strip():
+            raise ValidationError("Each candidate requires a non-empty SMILES string.")
+        mol = parse_smiles(smiles.strip())
+        analysis = cand.get("analysis_results")
+        if analysis is None:
+            analysis = cand
+        if not isinstance(analysis, dict):
+            raise ValidationError("Candidate analysis_results must be an object.")
 
         affinity_data = analysis.get("affinity") or analysis.get("binding_affinity") or cand.get("affinity")
         docking_data = analysis.get("docking") or cand.get("docking")
         admet_data = analysis.get("admet") or cand.get("admet")
-        descriptors = analysis.get("descriptors") or cand.get("descriptors") or cand
+        descriptors = analysis.get("descriptors") or cand.get("descriptors")
         druglikeness_eval = analysis.get("druglikeness") or cand.get("druglikeness")
         target_data = analysis.get("target_data") or cand.get("target_data")
 
-        # If descriptors are top-level inside analysis
         if not descriptors and "mw" in analysis:
             descriptors = analysis
+        if descriptors is None or descriptors == {}:
+            descriptors = calculate_descriptors(mol)
+        elif not isinstance(descriptors, dict) or not all(
+            isinstance(descriptors.get(key), (int, float))
+            and math.isfinite(descriptors[key])
+            for key in ("mw", "logp", "qed")
+        ):
+            raise ValidationError("Supplied descriptors require finite mw, logp and qed values.")
 
         miis_result = calculate_miis(
             affinity_data=affinity_data,
@@ -81,6 +101,9 @@ def prioritize_candidates(
 
     # Assign sequential ranks (1-indexed)
     for rank_idx, candidate in enumerate(evaluated_candidates, start=1):
-        candidate.rank = rank_idx
+        previous = evaluated_candidates[rank_idx - 2] if rank_idx > 1 else None
+        candidate.rank = previous.rank if previous and (
+            candidate.miis.score, candidate.miis.confidence
+        ) == (previous.miis.score, previous.miis.confidence) else rank_idx
 
     return evaluated_candidates
