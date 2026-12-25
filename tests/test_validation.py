@@ -137,3 +137,34 @@ class TestValidatePayloadSize:
         """Payload size exceeding limit should raise ValidationError."""
         with pytest.raises(ValidationError, match="payload exceeds"):
             validate_payload_size(10 * 1024 * 1024)
+
+
+def test_compound_name_resolution(monkeypatch):
+    from services import pubchem_service
+
+    monkeypatch.setattr(pubchem_service, "lookup_compound", lambda _: {"smiles": "CCO"})
+    assert validate_smiles("ethanol") == "CCO"
+
+
+def test_compound_name_resolution_missing(monkeypatch):
+    from services import pubchem_service
+    from utils.exceptions import InvalidCompoundError
+
+    def missing(query):
+        raise InvalidCompoundError(query)
+
+    monkeypatch.setattr(pubchem_service, "lookup_compound", missing)
+    with pytest.raises(ValidationError, match="unresolvable"):
+        validate_smiles("not-a-compound")
+
+
+def test_compound_resolution_unavailable(monkeypatch):
+    from services import pubchem_service
+    from utils.exceptions import PubChemUnavailableError
+
+    def unavailable(query):
+        raise PubChemUnavailableError("offline test")
+
+    monkeypatch.setattr(pubchem_service, "lookup_compound", unavailable)
+    with pytest.raises(ValidationError, match="unresolvable"):
+        validate_smiles("ethanol")

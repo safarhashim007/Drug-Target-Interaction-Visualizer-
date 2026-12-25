@@ -67,8 +67,8 @@ def run_complex_simulation(
         avg_rmsd = result["trajectory"]["mean_rmsd"]
         AVERAGE_RMSD_GAUGE.set(avg_rmsd)
         AVERAGE_SIMULATION_TIME_GAUGE.set(simulation_time_ns)
-    except Exception:
-        pass
+    except Exception as err:
+        logger.warning("Could not record simulation metrics: %s", type(err).__name__)
 
     global_cache.set(cache_key, result, ttl=3600)
     return cast(Dict[str, Any], result)

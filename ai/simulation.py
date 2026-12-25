@@ -8,6 +8,7 @@ with explicit engine metadata:
 Future backends: GROMACSSimulationEngine, AMBERSimulationEngine, NAMDSimulationEngine.
 """
 
+import hashlib
 import math
 import random
 from abc import ABC, abstractmethod
@@ -115,8 +116,10 @@ class DeterministicSimulationEngine(SimulationEngine):
         n_frames = max(10, min(1000, int(total_time_ps / timestep_ps)))
 
         # Reproducible seed based on compound and target
-        seed_val = abs(hash(f"{smiles}:{target_symbol}:{simulation_time_ns}")) % (2**31)
-        rng = random.Random(seed_val)
+        seed_material = f"{smiles}:{target_symbol}:{simulation_time_ns}".encode("utf-8")
+        seed_val = int.from_bytes(hashlib.sha256(seed_material).digest()[:8], "big")
+        # Reproducible heuristic simulation only; never used for credentials or tokens.
+        rng = random.Random(seed_val)  # nosec B311
 
         # Baseline stability heuristics based on target symbol
         base_rmsd = 1.2 if target_symbol.upper() in ["EGFR", "COX2", "ABL1"] else 1.8

@@ -57,12 +57,12 @@ def validate_smiles(smiles: Optional[str]) -> str:
         raise ValidationError(f"SMILES too long (max {Config.MAX_SMILES_LENGTH} characters)")
 
     from services import descriptor_service, pubchem_service
-    from utils.exceptions import InvalidSmilesError
+    from utils.exceptions import InvalidCompoundError, InvalidSmilesError, PubChemUnavailableError
 
     try:
         descriptor_service.parse_smiles(cleaned)
         return cleaned
-    except (InvalidSmilesError, Exception):
+    except InvalidSmilesError:
         # If not a valid SMILES string, attempt to resolve as compound name
         try:
             pubchem_data = pubchem_service.lookup_compound(cleaned)
@@ -70,8 +70,11 @@ def validate_smiles(smiles: Optional[str]) -> str:
                 resolved_smiles = pubchem_data["smiles"]
                 descriptor_service.parse_smiles(resolved_smiles)
                 return resolved_smiles
-        except Exception:
-            pass
+        except (InvalidCompoundError, InvalidSmilesError, PubChemUnavailableError) as exc:
+            raise ValidationError(
+                f"Invalid SMILES or unresolvable compound name: '{cleaned}'. "
+                "Please provide a valid SMILES string or compound name."
+            ) from exc
 
         raise ValidationError(
             f"Invalid SMILES or unresolvable compound name: '{cleaned}'. "

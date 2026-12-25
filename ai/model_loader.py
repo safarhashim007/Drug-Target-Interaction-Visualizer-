@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -57,8 +58,9 @@ class ModelRegistry:
     """
     Centralized, thread-safe Machine Learning Model Registry.
 
-    Loads and caches model artifacts (.joblib, .onnx, .pkl) and metadata
-    from the models/ directory.
+    Loads and caches model artifacts (.joblib, .onnx) and metadata
+    from a trusted, administrator-controlled models/ directory. Joblib artifacts
+    can execute code on load; never place user uploads or untrusted files there.
     """
 
     def __init__(self, model_dir: Optional[Path] = None) -> None:
@@ -72,6 +74,9 @@ class ModelRegistry:
         """
         Retrieve a loaded model and its metadata by name using thread-safe double-checked locking.
         """
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", name):
+            logger.warning("Rejected invalid model name")
+            return None
         if name in self._models:
             return self._models[name], self._metadata.get(name)
 
@@ -104,7 +109,7 @@ class ModelRegistry:
 
         # 1. Try joblib format
         joblib_path = self.model_dir / f"{name}.joblib"
-        if os.path.exists(str(joblib_path)):
+        if os.path.exists(str(joblib_path)) and joblib_path.resolve().parent == self.model_dir.resolve():
             try:
                 model_obj = joblib.load(joblib_path)
                 logger.info(f"Loaded joblib model: {name}")
@@ -112,22 +117,10 @@ class ModelRegistry:
             except Exception as e:
                 logger.error(f"Error loading joblib model {name}: {e}")
 
-        # 2. Try Pickle format (.pkl)
-        pkl_path = self.model_dir / f"{name}.pkl"
-        if os.path.exists(str(pkl_path)):
-            try:
-                import pickle
-
-                with open(pkl_path, "rb") as f:
-                    model_obj = pickle.load(f)
-                logger.info(f"Loaded pickle model: {name}")
-                return model_obj, metadata
-            except Exception as e:
-                logger.error(f"Error loading pickle model {name}: {e}")
-
-        # 3. Try ONNX format
+        # Raw pickle artifacts are no longer supported.
+        # 2. Try ONNX format
         onnx_path = self.model_dir / f"{name}.onnx"
-        if os.path.exists(str(onnx_path)):
+        if os.path.exists(str(onnx_path)) and onnx_path.resolve().parent == self.model_dir.resolve():
             try:
                 import onnxruntime as ort  # type: ignore
 
