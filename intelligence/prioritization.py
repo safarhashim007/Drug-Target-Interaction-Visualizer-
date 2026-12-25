@@ -63,12 +63,16 @@ def prioritize_candidates(
             descriptors = analysis
         if descriptors is None or descriptors == {}:
             descriptors = calculate_descriptors(mol)
-        elif not isinstance(descriptors, dict) or not all(
-            isinstance(descriptors.get(key), (int, float))
-            and math.isfinite(descriptors[key])
-            for key in ("mw", "logp", "qed")
-        ):
-            raise ValidationError("Supplied descriptors require finite mw, logp and qed values.")
+        else:
+            if not isinstance(descriptors, dict) or not all(
+                isinstance(value, (int, float)) and math.isfinite(value)
+                for key, value in descriptors.items() if key in {
+                    "mw", "logp", "qed", "tpsa", "hbd", "hba", "rot_bonds"
+                }
+            ):
+                raise ValidationError("Supplied numeric descriptors must be finite.")
+            # Preserve supplied evidence; calculate only the missing properties.
+            descriptors = {**calculate_descriptors(mol), **descriptors}
 
         miis_result = calculate_miis(
             affinity_data=affinity_data,
