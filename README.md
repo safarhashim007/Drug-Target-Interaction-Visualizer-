@@ -22,6 +22,32 @@ Native Vina/GNINA execution is not bundled. BBB and solubility artifacts use
 synthetic rule-labelled training data. Displayed screening confidence is not
 calibrated assay evidence. See [readiness and limits](docs/FINAL_PRODUCT_READINESS.md).
 
+## See the research workspace
+
+Real app captures from the existing local Brave session on **2026-12-26**.
+Images contain cropped app content only. These demonstrate software behavior;
+they do not validate the scientific outputs.
+
+![Aspirin SMILES analyzed with COX2 context, showing MIIS 59.7 and inferred or unevaluated evidence components](docs/images/aspirin-cox2-analysis.png)
+
+*Aspirin / COX2 analysis. MIIS 59.7 and the displayed 57% confidence are
+heuristics. “Gate: Passed” and “Qualified” are internal rule labels; the affinity,
+docking and ADMET baseline numbers are not measured evidence or safety findings.*
+
+![Candidate comparison for COX2 showing aspirin at 59.7 and ethanol CCO at 58.7, with affinity, docking and ADMET marked Not evaluated](docs/images/aspirin-ethanol-comparison.png)
+
+*Aspirin and ethanol receive separate descriptor-derived scores. The comparison
+explicitly marks missing evidence “Not evaluated.” Rank does not establish potency.*
+
+![Corrected aspirin research report with COX2 context, calculated descriptors, PDF export and explicit methods and scientific limitations](docs/images/aspirin-research-report.png)
+
+*The corrected report records calculated properties and unverified endpoints.
+Download the [actual one-page A4 PDF exported in the walkthrough](docs/examples/aspirin-cox2-research-report.pdf).*
+
+Follow the [demo guide and recording script](docs/DEMO_GUIDE.md).
+**Demo video: pending** — the available computer tool exposes screenshots and
+audio capture, but no screen-video recording API. No video is claimed here.
+
 ## Research evidence
 
 One fixed ExtraTrees configuration predicts **pKi** from ligand and protein-sequence
@@ -94,7 +120,9 @@ Alternatively, populate `.env` then run `docker compose up --build` and open
 5. Export a report and explain the difference between rule-based output and the
    separate BindingDB experiment.
 
-These are demonstration inputs; this walkthrough is not a recorded browser acceptance test.
+The [demo guide](docs/DEMO_GUIDE.md) records the targeted browser walkthrough,
+expected values, export steps and remaining limitations. A complete end-to-end
+acceptance test of every page has not been performed.
 
 ## Verify the software
 
@@ -107,10 +135,13 @@ npm run build
 ```
 
 Install Bandit separately with `pip install bandit` if needed.
-The reliability/evidence PR passed **401 tests**, **90.69% coverage**, no pytest
-warnings, Bandit, and backend/frontend Docker builds. The workflow badge links to
-current results. Coverage follows the existing repository-wide configuration,
-which includes test files. Third-party build warnings can still occur.
+The [post-merge CI run for main at `4ba6b3b`](https://github.com/safarhashim007/Drug-Target-Interaction-Visualizer-/actions/runs/51793181744)
+was rechecked on 2026-12-26: **410 backend tests**, **90.71% coverage**, Bandit,
+and both Docker builds passed. This is a commit-specific record; the workflow
+badge links to current results. Coverage follows the existing repository-wide
+configuration, which includes test files. The **90% coverage gate is preserved**.
+Third-party build warnings and dependency advisories remain; see the
+[Render deployment assessment](docs/DEPLOYMENT_READINESS.md).
 
 ## Reproduce the research
 
