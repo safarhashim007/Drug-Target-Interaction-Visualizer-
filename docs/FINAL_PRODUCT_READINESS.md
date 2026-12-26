@@ -98,6 +98,59 @@ The reconstructed model was reloaded locally in a separate process after digest
 verification, accepted 1,172 features and returned a finite prediction. The local
 check is a functional smoke test, not an independent scientific evaluation.
 
-A hosted deployment and a complete interactive browser walkthrough have not been
-verified. Existing deployment credentials still require owner rotation. Dependency
-build warnings, including GitHub Action Node deprecations, may remain.
+A hosted deployment and a complete walkthrough of every page have not been
+verified. A targeted local walkthrough is recorded below. Existing deployment
+credentials still require owner rotation. Dependency build warnings, including
+GitHub Action Node deprecations, may remain.
+
+## Portfolio walkthrough — 2026-12-26
+
+GitHub was checked before editing: PRs #1–#5 were merged, and main was still
+`4ba6b3b6e07194ef5d0adc5ed66e33858a8a3895`. Its [post-merge workflow](https://github.com/safarhashim007/Drug-Target-Interaction-Visualizer-/actions/runs/51793181744)
+completed successfully. Job logs confirmed **410 passed**, **90.71% coverage**
+with the existing **90% gate**, Bandit, and both Docker builds. These are
+commit-specific CI results, not newly rerun local backend tests.
+
+The agent operated the actual Brave app on the owner's Mac at localhost:3000,
+not a cloud browser's localhost. The running process's source revision was not
+independently attested. Only the targeted behaviors below were exercised.
+
+| Check | Observed result in this session |
+| --- | --- |
+| Aspirin SMILES + COX2 | Success banner; aspirin MW 180.16, LogP 1.31, QED 0.55; MIIS 59.7 and displayed confidence 57%. These scores are heuristic. |
+| Aspirin + ethanol comparison | Added Ethanol / CCO; scores 59.7 and 58.7, drug-likeness components 89 and 83; both rows displayed “Not evaluated” for affinity, docking and ADMET. |
+| Corrected scientific report | Generated aspirin/COX2 report; MW 180.16, LogP 1.31, TPSA 63.6, HBD 1, HBA 3, rotatable bonds 2, Lipinski violations 0; explicit methods and no measured binding/safety conclusion. CID displayed “Not supplied.” |
+| PDF export | Actual exported file inspected: one A4 page (594.96 × 841.92 pt), expected descriptors and limitations, no local URL/path header; browser headers/footers disabled. [Sample PDF](examples/aspirin-cox2-research-report.pdf). |
+| Aspirin CSV export | Saved and parsed: aspirin, COX2, supplied SMILES and all six descriptor values matched the report. |
+| Screenshots | Three real page captures saved under `docs/images/`, visually inspected and cropped to app panels; profile header, tabs, chat and debugger panels excluded. Native screenshot API returned grey frames, so Brave's page-only capture was used. |
+| Video | Pending. No screen-video recording method is exposed by the available computer API. [Recording script](DEMO_GUIDE.md#recording-script--video-pending) provided; no footage claimed. |
+| Local frontend build | `npm run build` passed on Node 26.8.2, including all three report regression tests, TypeScript and Vite; existing 3dmol eval/chunk-size warnings remain. |
+| Documentation assets | Local Markdown links/image paths resolved, all three PNGs decoded, sample PDF page count and text checked, and `git diff --check` passed. |
+
+The initial compound-name analysis attempt did not finish before the page was
+refreshed. The successful analysis and captures used the explicit aspirin
+SMILES. This session does not establish reliability of name resolution.
+
+Invalid-input clearing, ethanol CSV/Markdown/JSON content and the earlier aspirin
+PDF layout checks were reported completed by the owner before this session.
+They were not repeated here. No full-page acceptance, external scientific
+validation or hosted deployment result is inferred from those checks.
+
+### Remaining presentation and hosting limits
+
+Legacy dashboard evidence-rationale, molecular-insight and copilot panels still
+contain unsupported statements about confirmed interaction, binding poses,
+residue contacts and toxicity. The corrected report does not establish these.
+The selected screenshots do not certify all dashboard wording. MIIS gate and
+qualification labels are internal engineering rules, not experimental evidence.
+
+The separate BindingDB ExtraTrees pKi baseline remains outside the runtime.
+Reproduced held-out MAE 0.6774, RMSE 0.8927, Spearman 0.7240 and empirical
+interval coverage 94.23% remain reproduction results, not independent external
+validation. No binding, toxicity, safety, clinical utility or native docking
+execution was demonstrated by this walkthrough.
+
+See the [Render deployment assessment](DEPLOYMENT_READINESS.md) for concrete
+access, persistence, dependency and hosting gates. No paid resources, account
+agreements, credentials, permissions or public development-server exposure were
+changed as part of the portfolio work.
