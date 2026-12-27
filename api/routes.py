@@ -15,6 +15,7 @@ from typing import Any, Dict, Union
 
 from flask import Blueprint, Response, current_app, jsonify, request, session
 
+from api.security import authenticated, csrf_token
 from api.validation import (
     validate_cid,
     validate_payload_size,
@@ -30,9 +31,9 @@ from services import (
     simulation_service,
     visualization_service,
 )
+from services.passkey_service import PasskeyError, PasskeyService
 from utils.exceptions import InvalidSmilesError, ValidationError
 from utils.logger import get_logger, log_structured
-from services.passkey_service import PasskeyError, PasskeyService
 
 logger = get_logger(__name__)
 
@@ -67,18 +68,28 @@ def _consume_challenge(purpose: str) -> bytes:
 
 
 def _request_rp_id() -> str:
-    # Use explicit header or derive from request host
-    host = request.headers.get("X-Forwarded-Host", request.host).split(":")[0]
-    return host or "localhost"
+    return str(current_app.config["WEBAUTHN_RP_ID"])
 
 
 def _request_origin() -> str:
-    origin = request.headers.get("Origin")
-    if origin:
-        return origin.rstrip("/")
-    proto = request.headers.get("X-Forwarded-Proto", request.scheme)
-    host = request.headers.get("X-Forwarded-Host", request.host)
-    return f"{proto}://{host}".rstrip("/")
+    return (
+        request.headers.get("Origin") or current_app.config["PUBLIC_BASE_URL"] or request.host_url
+    ).rstrip("/")
+
+
+@api_bp.route("/auth/session")
+def session_status() -> Any:
+    """Bootstrap CSRF and check the actual server-side authentication state."""
+    response = jsonify(
+        {
+            "authenticated": authenticated(),
+            "csrf_token": csrf_token(),
+            "demo_mode": current_app.config["DEMO_MODE"],
+            "passkeys_enabled": current_app.config["PASSKEYS_ENABLED"],
+        }
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @api_bp.route("/auth/login", methods=["POST"])
@@ -87,13 +98,13 @@ def password_login() -> Any:
     payload = request.get_json(silent=True) or {}
     username = str(payload.get("username", "")).strip()
     password = str(payload.get("password", ""))
-    if not secrets.compare_digest(username, current_app.config["AUTH_DEMO_USERNAME"]) or not secrets.compare_digest(
-        password, current_app.config["AUTH_DEMO_PASSWORD"]
-    ):
+    if not secrets.compare_digest(
+        username, current_app.config["AUTH_DEMO_USERNAME"]
+    ) or not secrets.compare_digest(password, current_app.config["AUTH_DEMO_PASSWORD"]):
         return jsonify({"error": "Invalid credentials."}), 401
     session.clear()
     session["auth_user"] = username
-    return jsonify({"authenticated": True, "user": username})
+    return jsonify({"authenticated": True, "user": username, "csrf_token": csrf_token()})
 
 
 @api_bp.route("/auth/logout", methods=["POST"])
@@ -106,7 +117,7 @@ def logout() -> Any:
 def passkey_status() -> Any:
     """Return status of the single authorized Master Fingerprint."""
     try:
-        user_name = _require_authenticated_user()
+        _require_authenticated_user()
     except PasskeyError as error:
         return jsonify({"error": str(error)}), 401
     return jsonify(_passkey_service().get_master_status())
@@ -144,10 +155,12 @@ def passkey_registration_verify() -> Any:
             _request_rp_id(),
             person_name=person_name,
         )
-        return jsonify({
-            "enrolled": True,
-            "person_name": result["person_name"],
-        })
+        return jsonify(
+            {
+                "enrolled": True,
+                "person_name": result["person_name"],
+            }
+        )
     except PasskeyError as error:
         return jsonify({"error": str(error)}), 400
     except Exception:
@@ -192,16 +205,22 @@ def passkey_authentication_verify() -> Any:
         )
         session.clear()
         session["auth_user"] = result["user_name"]
-        return jsonify({
-            "authenticated": True,
-            "user": result["user_name"],
-            "person_name": result["person_name"],
-        })
+        return jsonify(
+            {
+                "authenticated": True,
+                "user": result["user_name"],
+                "person_name": result["person_name"],
+                "csrf_token": csrf_token(),
+            }
+        )
     except PasskeyError as error:
         return jsonify({"error": str(error)}), 401
     except Exception:
         logger.exception("Passkey authentication verification failed")
-        return jsonify({"error": "Could not verify this passkey. Please sign in with your password."}), 401
+        return (
+            jsonify({"error": "Could not verify this passkey. Please sign in with your password."}),
+            401,
+        )
 
 
 @api_bp.route("/health")
@@ -381,13 +400,13 @@ def analyze() -> Any:
             raise ValidationError(
                 f"Could not resolve compound input '{smiles_or_name}'. "
                 "Please enter a valid compound name or SMILES."
-            )
+            ) from None
 
     descriptors = descriptor_service.calculate_descriptors(mol)
     targets = interaction_service.detect_interactions(mol)
     svg2d = visualization_service.generate_2d_svg(mol)
     mblock = visualization_service.generate_3d_molblock(mol)
-    
+
     if pubchem_data:
         compound_name = pubchem_data.get("name", smiles_or_name)
     else:
@@ -396,15 +415,14 @@ def analyze() -> Any:
     # Compute Drug-likeness & baseline MIIS Intelligence Score
     from ai.druglikeness import evaluate_drug_likeness
     from intelligence import calculate_miis
-    
+
     # Accept the dashboard's legacy field as well as the canonical API names.
     # This prevents a selected target from silently falling back to EGFR.
     target_symbol = (
-        data.get("target_symbol")
-        or data.get("target")
-        or data.get("target_protein")
-        or "EGFR"
-    ).strip().upper()
+        (data.get("target_symbol") or data.get("target") or data.get("target_protein") or "EGFR")
+        .strip()
+        .upper()
+    )
     scoring_version = (data.get("scoring_version") or "MIIS-1.1").strip()
     druglikeness_eval = evaluate_drug_likeness(mol)
     miis_res = calculate_miis(
@@ -813,12 +831,7 @@ def repurpose_drug_route() -> Any:
     validate_payload_size(request.content_length)
 
     data = request.get_json(silent=True) or {}
-    drug_input = str(
-        data.get("drug")
-        or data.get("drug_input")
-        or data.get("smiles")
-        or ""
-    ).strip()
+    drug_input = str(data.get("drug") or data.get("drug_input") or data.get("smiles") or "").strip()
 
     if not drug_input:
         from utils.exceptions import ValidationError
@@ -1296,26 +1309,37 @@ def scaffold_route(compound: str) -> Any:
 @api_bp.route("/projects", methods=["GET", "POST"])
 def projects_route() -> Any:
     """Workspace project management endpoint."""
-    from workspace.project_manager import global_project_manager
+    project_manager = current_app.extensions["project_manager"]
 
     if request.method == "POST":
         data = request.get_json() or {}
         name = data.get("name", "New Project")
         desc = data.get("description", "")
         tags = data.get("tags", [])
-        proj = global_project_manager.create_project(name=name, description=desc, tags=tags)
+        if (
+            not isinstance(name, str)
+            or not name.strip()
+            or len(name) > 120
+            or not isinstance(desc, str)
+            or len(desc) > 2000
+            or not isinstance(tags, list)
+            or len(tags) > 20
+            or any(not isinstance(tag, str) or len(tag) > 80 for tag in tags)
+        ):
+            raise ValidationError("Provide a project name, description and a list of short tags.")
+        proj = project_manager.create_project(name=name.strip(), description=desc, tags=tags)
         return jsonify(proj.to_dict()), 201
 
-    projects = [p.to_dict() for p in global_project_manager.list_projects()]
+    projects = [p.to_dict() for p in project_manager.list_projects()]
     return jsonify({"projects": projects, "total": len(projects)}), 200
 
 
 @api_bp.route("/projects/<project_id>", methods=["GET"])
 def get_project_route(project_id: str) -> Any:
     """Get project by ID."""
-    from workspace.project_manager import global_project_manager
+    project_manager = current_app.extensions["project_manager"]
 
-    proj = global_project_manager.get_project(project_id)
+    proj = project_manager.get_project(project_id)
     if not proj:
         return jsonify({"error": "Project not found", "status_code": 404}), 404
     return jsonify(proj.to_dict()), 200
@@ -1452,7 +1476,6 @@ def intelligence_score_route() -> Any:
         description: Standardized MIIS score, component breakdown, penalties, confidence, and explanations.
     """
     from intelligence import calculate_miis
-    from repository.cache_repository import global_cache
 
     validate_payload_size(request.content_length)
     data = request.get_json(silent=True) or {}
@@ -1464,7 +1487,9 @@ def intelligence_score_route() -> Any:
     analysis = data.get("analysis_results") or {}
 
     # Extract or infer modalities
-    affinity_data = data.get("affinity_data") or analysis.get("affinity") or analysis.get("binding_affinity")
+    affinity_data = (
+        data.get("affinity_data") or analysis.get("affinity") or analysis.get("binding_affinity")
+    )
     docking_data = data.get("docking_data") or analysis.get("docking")
     admet_data = data.get("admet_data") or analysis.get("admet")
     descriptors = data.get("descriptors") or analysis.get("descriptors")
@@ -1474,8 +1499,8 @@ def intelligence_score_route() -> Any:
     # If SMILES provided but analysis missing, calculate required core properties
     if smiles and not descriptors:
         try:
-            from services.descriptor_service import parse_smiles, calculate_descriptors
             from ai.druglikeness import evaluate_drug_likeness
+            from services.descriptor_service import calculate_descriptors, parse_smiles
 
             mol = parse_smiles(smiles)
             descriptors = calculate_descriptors(mol)
@@ -1486,6 +1511,7 @@ def intelligence_score_route() -> Any:
     if smiles and not admet_data:
         try:
             from ai.inference import predict_admet
+
             admet_data = predict_admet(smiles)
         except Exception as e:
             logger.warning(f"Failed to calculate on-the-fly ADMET for MIIS: {e}")
@@ -1626,7 +1652,9 @@ def intelligence_decision_route() -> Any:
     scoring_version = (data.get("scoring_version") or data.get("version") or "MIIS-1.1").strip()
 
     analysis = data.get("analysis_results") or {}
-    affinity_data = data.get("affinity_data") or analysis.get("affinity") or analysis.get("binding_affinity")
+    affinity_data = (
+        data.get("affinity_data") or analysis.get("affinity") or analysis.get("binding_affinity")
+    )
     docking_data = data.get("docking_data") or analysis.get("docking")
     admet_data = data.get("admet_data") or analysis.get("admet")
     descriptors = data.get("descriptors") or analysis.get("descriptors")
@@ -1636,8 +1664,8 @@ def intelligence_decision_route() -> Any:
     # If SMILES provided but analysis missing, calculate required core properties
     if smiles and not descriptors:
         try:
-            from services.descriptor_service import parse_smiles, calculate_descriptors
             from ai.druglikeness import evaluate_drug_likeness
+            from services.descriptor_service import calculate_descriptors, parse_smiles
 
             mol = parse_smiles(smiles)
             descriptors = calculate_descriptors(mol)
@@ -1648,6 +1676,7 @@ def intelligence_decision_route() -> Any:
     if smiles and not admet_data:
         try:
             from ai.inference import predict_admet
+
             admet_data = predict_admet(smiles)
         except Exception as e:
             logger.warning(f"Failed to calculate ADMET for decision route: {e}")
@@ -1726,8 +1755,8 @@ def specificity_analyze_route() -> Any:
       400:
         description: Invalid SMILES or input parameters.
     """
-    from services.specificity_service import analyze_target_specificity
     from services.descriptor_service import parse_smiles
+    from services.specificity_service import analyze_target_specificity
 
     validate_payload_size(request.content_length)
     data = request.get_json(silent=True) or {}
@@ -1768,8 +1797,8 @@ def evidence_evaluate_route() -> Any:
       200:
         description: Comprehensive evidence quality report.
     """
-    from services.specificity_service import evaluate_evidence_quality
     from services.descriptor_service import parse_smiles
+    from services.specificity_service import evaluate_evidence_quality
 
     validate_payload_size(request.content_length)
     data = request.get_json(silent=True) or {}
@@ -1786,7 +1815,9 @@ def evidence_evaluate_route() -> Any:
         return jsonify({"error": f"Invalid SMILES string: {str(e)}"}), 400
 
     analysis = data.get("analysis_results") or {}
-    affinity_data = data.get("affinity_data") or analysis.get("affinity") or analysis.get("binding_affinity")
+    affinity_data = (
+        data.get("affinity_data") or analysis.get("affinity") or analysis.get("binding_affinity")
+    )
     docking_data = data.get("docking_data") or analysis.get("docking")
     admet_data = data.get("admet_data") or analysis.get("admet")
     descriptors = data.get("descriptors") or analysis.get("descriptors")

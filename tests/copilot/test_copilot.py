@@ -1,3 +1,4 @@
+from tests.helpers import authenticated_test_client
 """
 Comprehensive Test Suite for Version 4.5 - AI Drug Discovery Copilot.
 """
@@ -23,7 +24,7 @@ def app() -> Any:
 
 @pytest.fixture
 def client(app: Any) -> Any:
-    return app.test_client()
+    return authenticated_test_client(app)
 
 
 def test_workflow_tracker() -> None:

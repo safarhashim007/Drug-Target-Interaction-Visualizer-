@@ -1,13 +1,21 @@
 services:
   - type: web
     name: drug-target-visualizer
-    env: docker
+    runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/v1/health
     envVars:
       - key: APP_ENV
         value: production
+      - key: DEMO_MODE
+        value: "true"
+      - key: PASSKEYS_ENABLED
+        value: "false"
+      - key: RATE_LIMIT_DEFAULT
+        value: "60 per minute"
+      - key: REDIS_ENABLED
+        value: "false"
       - key: SECRET_KEY
         generateValue: true
       - key: AUTH_DEMO_USERNAME

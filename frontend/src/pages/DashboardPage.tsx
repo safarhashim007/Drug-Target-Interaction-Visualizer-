@@ -122,11 +122,12 @@ export const DashboardPage: React.FC = () => {
   // ADMET calculations
   const getAdmetStatus = () => {
     if (!analysisResult) return null;
-    const mw = analysisResult.descriptors?.mw || analysisResult.mw || 0;
-    const logp = analysisResult.descriptors?.logp || analysisResult.logp || 0;
-    const hbd = analysisResult.descriptors?.hbd ?? analysisResult.hbd ?? 0;
-    const hba = analysisResult.descriptors?.hba ?? analysisResult.hba ?? 0;
+    const mw = analysisResult.descriptors?.mw ?? analysisResult.mw;
+    const logp = analysisResult.descriptors?.logp ?? analysisResult.logp;
+    const hbd = analysisResult.descriptors?.hbd ?? analysisResult.hbd;
+    const hba = analysisResult.descriptors?.hba ?? analysisResult.hba;
 
+    if (![mw, logp, hbd, hba].every(Number.isFinite)) return null;
     const mwViolated = mw > 500;
     const logpViolated = logp > 5;
     const hbdViolated = hbd > 5;
@@ -135,11 +136,8 @@ export const DashboardPage: React.FC = () => {
     const violations = (mwViolated ? 1 : 0) + (logpViolated ? 1 : 0) + (hbdViolated ? 1 : 0) + (hbaViolated ? 1 : 0);
     const lipinskiPass = violations <= 1;
 
-    let absorption = 'Medium';
-    if (logp >= 1 && logp <= 3.5) absorption = 'High';
-    else if (logp < 0 || logp > 5) absorption = 'Low';
-
-    const toxicity = logp > 5 || mw > 600 ? 'Medium' : 'Low';
+    const absorption = 'Not evaluated';
+    const toxicity = 'Not evaluated';
 
     return { lipinskiPass, violations, absorption, toxicity };
   };
@@ -148,8 +146,8 @@ export const DashboardPage: React.FC = () => {
   const pub = analysisResult?.pubchem || {};
   const statusInfo = getAdmetStatus();
   const activeTarget = targetInput || 'COX-2';
-  const compoundDisplayName = analysisResult?.name || 'Aspirin';
-  const compoundSubtitle = pub.iupac_name || 'Acetylsalicylic Acid';
+  const compoundDisplayName = analysisResult?.name || 'Query compound';
+  const compoundSubtitle = pub.iupac_name || 'Structure supplied by analysis';
 
   const handleGenerateReportClick = async () => {
     if (analysisResult) {
@@ -339,31 +337,31 @@ export const DashboardPage: React.FC = () => {
                   <div className="space-y-2.5 text-xs">
                     <div>
                       <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Molecular Formula</p>
-                      <p className="font-mono font-bold text-gray-800 mt-0.5">{pub.formula || desc.formula || 'C9H8O4'}</p>
+                      <p className="font-mono font-bold text-gray-800 mt-0.5">{analysisResult?.formula || pub.formula || desc.formula || 'Not supplied'}</p>
                     </div>
                     <div>
                       <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Molecular Weight</p>
                       <p className="font-mono font-bold text-gray-800 mt-0.5">
-                        {desc.mw ? `${Number(desc.mw).toFixed(2)} g/mol` : '180.16 g/mol'}
+                        {Number.isFinite(desc.mw) ? `${Number(desc.mw).toFixed(2)} g/mol` : 'Not supplied'}
                       </p>
                     </div>
                     <div>
                       <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">PubChem CID</p>
-                      <p className="font-mono font-bold text-gray-800 mt-0.5">{pub.cid || '2244'}</p>
+                      <p className="font-mono font-bold text-gray-800 mt-0.5">{pub.cid || 'Not supplied'}</p>
                     </div>
                     <div>
                       <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">LogP</p>
                       <p className="font-mono font-bold text-gray-800 mt-0.5">
-                        {desc.logp != null ? Number(desc.logp).toFixed(2) : '1.19'}
+                        {desc.logp != null ? Number(desc.logp).toFixed(2) : 'Not supplied'}
                       </p>
                     </div>
                     <div>
                       <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">H-Bond Donors</p>
-                      <p className="font-mono font-bold text-gray-800 mt-0.5">{desc.hbd ?? 1}</p>
+                      <p className="font-mono font-bold text-gray-800 mt-0.5">{desc.hbd ?? 'Not supplied'}</p>
                     </div>
                     <div>
                       <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">H-Bond Acceptors</p>
-                      <p className="font-mono font-bold text-gray-800 mt-0.5">{desc.hba ?? 4}</p>
+                      <p className="font-mono font-bold text-gray-800 mt-0.5">{desc.hba ?? 'Not supplied'}</p>
                     </div>
                   </div>
 
@@ -547,7 +545,7 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
 
-            {/* ── RIGHT PANEL: Target Information & ADMET Snapshot (Col 3.5) ── */}
+            {/* ── RIGHT PANEL: Target Information & Descriptor screen (Col 3.5) ── */}
             <div className="lg:col-span-3 glass-panel p-5 flex flex-col justify-between space-y-4">
               <div>
                 <div className="flex items-center justify-between pb-3 border-b border-gray-100/80">
@@ -616,11 +614,11 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* ADMET Snapshot Row */}
+              {/* Descriptor screen Row */}
               {statusInfo && (
                 <div className="pt-3 border-t border-gray-100/80 space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-gray-900">ADMET Snapshot</span>
+                    <span className="font-semibold text-gray-900">Descriptor screen</span>
                     <button
                       onClick={() => navigate('/admet')}
                       className="text-[11px] text-emerald-700 hover:text-emerald-900 font-medium"
@@ -665,15 +663,10 @@ export const DashboardPage: React.FC = () => {
               </div>
               <div className="mt-2">
                 <p className="metric-value">
-                  {desc.mw ? Number(desc.mw).toFixed(2) : '180.16'}
+                  {Number.isFinite(desc.mw) ? Number(desc.mw).toFixed(2) : 'Not supplied'}
                   <span className="metric-unit">g/mol</span>
                 </p>
               </div>
-              {/* Wave SVG */}
-              <svg className="w-full h-6 mt-2 opacity-60 text-emerald-500" viewBox="0 0 100 20" preserveAspectRatio="none">
-                <path d="M0,10 Q25,2 50,12 T100,8 L100,20 L0,20 Z" fill="currentColor" fillOpacity="0.15" />
-                <path d="M0,10 Q25,2 50,12 T100,8" fill="none" stroke="currentColor" strokeWidth="2" />
-              </svg>
             </div>
 
             {/* Metric 2 */}
@@ -686,15 +679,10 @@ export const DashboardPage: React.FC = () => {
               </div>
               <div className="mt-2">
                 <p className="metric-value">
-                  {desc.qed ? Number(desc.qed).toFixed(2) : '0.76'}
-                  <span className="text-xs font-normal text-emerald-600 ml-1.5">(Good)</span>
+                  {Number.isFinite(desc.qed) ? Number(desc.qed).toFixed(2) : 'Not supplied'}
+                  <span className="text-xs font-normal text-emerald-600 ml-1.5">(calculated)</span>
                 </p>
               </div>
-              {/* Wave SVG */}
-              <svg className="w-full h-6 mt-2 opacity-60 text-purple-500" viewBox="0 0 100 20" preserveAspectRatio="none">
-                <path d="M0,12 Q20,18 45,8 T100,14 L100,20 L0,20 Z" fill="currentColor" fillOpacity="0.15" />
-                <path d="M0,12 Q20,18 45,8 T100,14" fill="none" stroke="currentColor" strokeWidth="2" />
-              </svg>
             </div>
 
             {/* Metric 3 */}
@@ -707,15 +695,10 @@ export const DashboardPage: React.FC = () => {
               </div>
               <div className="mt-2">
                 <p className="metric-value">
-                  0.71
-                  <span className="text-xs font-normal text-amber-600 ml-1.5">(Moderate)</span>
+                  Not evaluated
+                  <span className="text-xs font-normal text-amber-600 ml-1.5">(no assay evidence)</span>
                 </p>
               </div>
-              {/* Wave SVG */}
-              <svg className="w-full h-6 mt-2 opacity-60 text-cyan-500" viewBox="0 0 100 20" preserveAspectRatio="none">
-                <path d="M0,8 Q30,16 60,6 T100,10 L100,20 L0,20 Z" fill="currentColor" fillOpacity="0.15" />
-                <path d="M0,8 Q30,16 60,6 T100,10" fill="none" stroke="currentColor" strokeWidth="2" />
-              </svg>
             </div>
 
             {/* Metric 4 */}
@@ -728,15 +711,10 @@ export const DashboardPage: React.FC = () => {
               </div>
               <div className="mt-2">
                 <p className="metric-value">
-                  0.82
-                  <span className="text-xs font-normal text-emerald-600 ml-1.5">(High)</span>
+                  Not evaluated
+                  <span className="text-xs font-normal text-emerald-600 ml-1.5">(no binding evidence)</span>
                 </p>
               </div>
-              {/* Wave SVG */}
-              <svg className="w-full h-6 mt-2 opacity-60 text-blue-500" viewBox="0 0 100 20" preserveAspectRatio="none">
-                <path d="M0,14 Q35,4 70,12 T100,6 L100,20 L0,20 Z" fill="currentColor" fillOpacity="0.15" />
-                <path d="M0,14 Q35,4 70,12 T100,6" fill="none" stroke="currentColor" strokeWidth="2" />
-              </svg>
             </div>
           </section>
 
@@ -751,23 +729,23 @@ export const DashboardPage: React.FC = () => {
                   <h3 className="text-sm font-bold text-gray-900">AI Molecular Insight</h3>
                 </div>
                 <p className="text-xs text-gray-700 leading-relaxed">
-                  {compoundDisplayName} shows potential interaction with {activeTarget} through hydrogen bonding and hydrophobic interactions within the active site. The binding affinity is predicted to be moderate with good drug-likeness properties.
+                  {compoundDisplayName} has calculated molecular descriptors. {activeTarget} is exploratory target context. Descriptors alone do not establish binding affinity, residue contacts, toxicity or safety.
                 </p>
               </div>
 
               {/* Interaction Tag Pills */}
               <div className="flex flex-wrap gap-1.5 pt-2">
                 <span className="tag-pill bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  Hydrogen Bonding
+                  Descriptor calculation
                 </span>
                 <span className="tag-pill bg-blue-100 text-blue-800 border border-blue-200">
-                  Hydrophobic Interaction
+                  Target context
                 </span>
                 <span className="tag-pill bg-purple-100 text-purple-800 border border-purple-200">
-                  π-π Stacking
+                  Research beta
                 </span>
                 <span className="tag-pill bg-amber-100 text-amber-800 border border-amber-200">
-                  Salt Bridge
+                  Expert review required
                 </span>
               </div>
             </div>
@@ -791,23 +769,23 @@ export const DashboardPage: React.FC = () => {
 
                 {/* Prompt pill */}
                 <div className="p-2.5 rounded-xl bg-white/90 border border-gray-200/80 text-xs font-medium text-gray-800 shadow-2xs">
-                  Why does {compoundDisplayName.toLowerCase()} bind {activeTarget}?
+                  What evidence links {compoundDisplayName.toLowerCase()} to {activeTarget}?
                 </div>
 
                 {/* AI Answer Bubble */}
                 <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/60 text-xs text-gray-700 space-y-1 leading-relaxed">
                   <p>
                     <span className="text-emerald-700 font-bold mr-1">✦</span>
-                    {compoundDisplayName} forms hydrogen bonds with ARG-513 and SER-530 residues. The aromatic ring engages in hydrophobic interactions with VAL-349 and LEU-352, stabilizing the ligand in the binding pocket.
+                    No experimentally measured binding mechanism or residue contacts are established by this analysis. Consult primary assay evidence before forming a target-engagement hypothesis.
                   </p>
                 </div>
               </div>
 
               {/* Confidence progress */}
               <div className="pt-2 border-t border-gray-100/80 flex items-center justify-between text-xs">
-                <span className="font-semibold text-gray-600 text-[11px]">Confidence: 87%</span>
+                <span className="font-semibold text-gray-600 text-[11px]">Mechanism: not evaluated</span>
                 <div className="w-28 h-2 bg-gray-200 rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500 rounded-full w-[87%]" />
+                  <div className="h-full bg-emerald-500 rounded-full w-0" />
                 </div>
               </div>
             </div>
@@ -820,7 +798,7 @@ export const DashboardPage: React.FC = () => {
                   <h3 className="text-sm font-bold text-gray-900">Generate Research Report</h3>
                 </div>
                 <p className="text-xs text-gray-500 leading-relaxed">
-                  Create comprehensive AI-powered research reports with detailed analysis and insights.
+                  Record calculated descriptors, methods and explicit evidence limitations.
                 </p>
 
                 {/* Radio Options */}

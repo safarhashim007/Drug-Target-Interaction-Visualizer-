@@ -1,3 +1,4 @@
+from tests.helpers import authenticated_test_client
 """
 Unit tests for Molecular Dynamics Simulation framework, Trajectory Analyzer,
 Energy Profiler, Stability Scorer, Exports, and API Endpoints.
@@ -192,7 +193,7 @@ class TestSimulateComplexAPIEndpoint:
     def client(self) -> Generator[Any, None, None]:
         app = create_app()
         app.config["TESTING"] = True
-        with app.test_client() as client:
+        with authenticated_test_client(app) as client:
             yield client
 
     def test_simulate_complex_endpoint_json(self, client: Any) -> None:

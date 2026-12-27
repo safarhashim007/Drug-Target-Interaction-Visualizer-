@@ -58,3 +58,34 @@ check HTTPS, `/api/v1/health`, the SPA root and `/reports` deep link, configured
 login, aspirin/COX2 analysis, ethanol comparison and PDF/CSV/Markdown/JSON export.
 Document cold-start behavior, resource use and restart persistence separately.
 Do not mark these checks passed based on local screenshots or image-build success.
+
+## Deployment-hardening update
+
+The hardening branch adds server-session checks to both API prefixes, CSRF tokens
+for mutations, explicit production HTTPS origins, shared login throttling and
+server-verified frontend sessions. WebAuthn origins are explicitly configured;
+broad hosting-domain exceptions are removed. Render demo mode disables passkeys.
+
+Projects now use an app-owned SQLite store, shared by processes on the same
+filesystem. Render Free remains disposable: projects can disappear on restart or
+redeploy. The app displays that limit. No persistent disk or database is provisioned.
+The container uses one threaded worker and Node 22 build stages.
+
+Dependency updates within declared ranges reported zero npm vulnerabilities.
+Fabricated dashboard scores, residue contacts, absorption/toxicity conclusions
+and evidence rationale were replaced with calculated or unevaluated labels.
+The BindingDB model remains separate; scientific validation has not changed.
+
+A native user-started recording was used while the agent performed aspirin,
+ethanol comparison, report generation and PDF export. Video publication remains
+pending receipt and inspection of the saved file. The attempted automatic recorder
+was blocked by a browser security warning and native recorder timeout; neither
+was bypassed. No recording is claimed as reviewed yet.
+
+### Reviewed demo recording
+
+The saved native Mac recording was inspected and edited into an approximately
+81-second silent clip at `docs/demo/molevia-research-demo.mp4`. Setup/debugger
+footage and save dialogs were cut. Audio was removed. The clip shows actual
+aspirin analysis, ethanol comparison and report generation, followed by the
+exported report view. This is an edited local walkthrough, not hosted validation.

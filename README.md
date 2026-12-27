@@ -45,8 +45,10 @@ explicitly marks missing evidence “Not evaluated.” Rank does not establish p
 Download the [actual one-page A4 PDF exported in the walkthrough](docs/examples/aspirin-cox2-research-report.pdf).*
 
 Follow the [demo guide and recording script](docs/DEMO_GUIDE.md).
-**Demo video: pending** — the available computer tool exposes screenshots and
-audio capture, but no screen-video recording API. No video is claimed here.
+[Watch the real, silent research demo](docs/demo/molevia-research-demo.mp4).
+The owner started native Mac recording; the agent operated the app. The edited
+clip excludes setup/debugger footage and save dialogs, and includes the exported
+report view. It contains no audio.
 
 ## Research evidence
 
@@ -108,8 +110,10 @@ Open **http://localhost:3000**. The frontend proxies API requests to Flask on
 port **5001**. PubChem/RCSB lookups require internet access; Redis has an in-memory
 fallback. Passkeys require a compatible authenticator and correct origin settings.
 
-Alternatively, populate `.env` then run `docker compose up --build` and open
-**http://localhost**. A public hosted deployment has not been verified.
+Container deployments use secure session cookies and require an HTTPS origin
+configured through `PUBLIC_BASE_URL` (Render supplies `RENDER_EXTERNAL_URL`).
+The development instructions above support local HTTP. Hosted deployment remains
+unverified until its smoke checks pass.
 
 ## Five-minute demo
 
@@ -165,3 +169,14 @@ terms; imported sources can have different licenses. See the dataset protocol.
 
 Molevia is for computational research and education. Outputs require expert
 interpretation and experimental validation before scientific or clinical use.
+
+## API access and disposable demo storage
+
+Both API prefixes require a verified server session for research data. Bootstrap
+CSRF with `GET /api/v1/auth/session`, sign in through `/auth/login`, and send the
+returned token as `X-CSRF-Token` on subsequent mutations. Health and version are
+public. Login is limited to five attempts per minute across both prefixes.
+
+Render demo mode disables passkeys and clearly labels project storage as
+disposable. SQLite provides consistency on one filesystem, not durable storage
+on Render Free. Use public demonstration molecules only.

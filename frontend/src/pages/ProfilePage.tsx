@@ -43,11 +43,11 @@ export const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const { stats, activityHistory, resetAllUserData, logout } = useAppStore();
 
-  const [name, setName] = useState('Safar Hashim');
-  const [title, setTitle] = useState('Lead Computational Chemist & AI Pharmacologist');
-  const [organization, setOrganization] = useState('Molevia AI Molecular Intelligence Laboratory');
+  const [name, setName] = useState('Demo Researcher');
+  const [title, setTitle] = useState('Research beta user');
+  const [organization, setOrganization] = useState('Molecular exploration workspace');
   const [defaultTarget, setDefaultTarget] = useState('EGFR');
-  const [preferredEngine, setPreferredEngine] = useState('AutoDock Vina & PyTorch DTI');
+  const [preferredEngine, setPreferredEngine] = useState('RDKit descriptors and exploratory rules');
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
 
@@ -71,8 +71,14 @@ export const ProfilePage: React.FC = () => {
   };
 
   useEffect(() => {
-    isPlatformPasskeyAvailable().then(setPasskeyAvailable).catch(() => setPasskeyAvailable(false));
-    loadStatus();
+    apiClient.get('/auth/session').then(async (data: any) => {
+      if (data.passkeys_enabled) {
+        setPasskeyAvailable(await isPlatformPasskeyAvailable());
+        await loadStatus();
+      } else {
+        setStatusMessage('Passkeys are disabled for this disposable demo.');
+      }
+    }).catch(() => setPasskeyAvailable(false));
   }, []);
 
   const handleSave = (e: React.FormEvent) => {
@@ -95,7 +101,7 @@ export const ProfilePage: React.FC = () => {
     setEnrollLoading(true);
 
     try {
-      await enrollPlatformPasskey('Safar Hashim (Primary Master Key)');
+      await enrollPlatformPasskey('Researcher passkey');
       setStatusMessage('Touch ID Master Fingerprint successfully registered on your device!');
       await loadStatus();
     } catch (err: any) {

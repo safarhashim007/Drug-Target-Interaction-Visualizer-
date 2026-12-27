@@ -11,18 +11,21 @@ and environment-based configuration.
 import os
 import time
 from typing import Any, Optional, Type
+
 from flasgger import Swagger  # type: ignore
 from flask import Flask, Response, g, jsonify, render_template, request, send_from_directory
 from flask_cors import CORS  # type: ignore
 from flask_limiter import Limiter  # type: ignore
 from flask_limiter.util import get_remote_address  # type: ignore
 
+from api.security import protect_request
 from config import BaseConfig, get_config, validate_auth_config
 from services.passkey_service import PasskeyService
 from utils.exceptions import AppBaseError
 from utils.logger import get_logger, log_structured
 from utils.metrics import HTTP_REQUEST_COUNT, HTTP_REQUEST_LATENCY, init_metrics
 from utils.tracer import init_tracer
+from workspace.project_manager import SQLiteProjectManager
 
 logger = get_logger(__name__)
 
@@ -58,6 +61,10 @@ def create_app(config_class: Optional[Type[BaseConfig]] = None) -> Flask:
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=not config_class.DEBUG,
     )
+    application.before_request(protect_request)
+    application.extensions["project_manager"] = SQLiteProjectManager(
+        config_class.PROJECT_DATABASE_PATH
+    )
 
     application.extensions["passkey_service"] = PasskeyService(
         database_path=config_class.PASSKEY_DATABASE_PATH,
@@ -69,11 +76,11 @@ def create_app(config_class: Optional[Type[BaseConfig]] = None) -> Flask:
     # ── Security & CORS ──────────────────────────────────────────────────
     CORS(
         application,
-        resources={r"/api/*": {"origins": config_class.CORS_ALLOWED_ORIGINS}},
+        resources={r"/api/*": {"origins": config_class.CORS_ALLOWED_ORIGINS.split(",")}},
     )
 
     # ── Rate Limiting ────────────────────────────────────────────────────
-    Limiter(
+    limiter = Limiter(
         app=application,
         key_func=get_remote_address,
         default_limits=[config_class.RATE_LIMIT_DEFAULT],
@@ -117,10 +124,22 @@ def create_app(config_class: Optional[Type[BaseConfig]] = None) -> Flask:
     Swagger(application, template=swagger_template, config=swagger_config)
 
     # ── Register API Blueprint ───────────────────────────────────────────
-    from api.routes import api_bp
+    from api.routes import api_bp, password_login
 
     application.register_blueprint(api_bp, url_prefix="/api/v1")
     application.register_blueprint(api_bp, url_prefix="/api", name="api_compat")
+
+    def limited_password_login() -> Any:
+        return password_login()
+
+    # Flask-Limiter wraps a weak reference; retain this factory-local view.
+    application.extensions["login_view"] = limited_password_login
+    application.extensions["login_limiter"] = limiter
+    for prefix in ("api", "api_compat"):
+        endpoint = prefix + ".password_login"
+        application.view_functions[endpoint] = limiter.shared_limit(
+            "5 per minute", scope="password-login"
+        )(limited_password_login)
 
     # ── Index & Single Page Application (SPA) Routing ────────────────────
     @application.route("/", defaults={"path": ""})
@@ -149,6 +168,8 @@ def create_app(config_class: Optional[Type[BaseConfig]] = None) -> Flask:
 
     @application.after_request
     def after_request_hook(response: Response) -> Response:
+        if request.path.startswith("/api"):
+            response.headers["Cache-Control"] = "no-store"
         # Add Anti-Theft & Strict Security Headers
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"

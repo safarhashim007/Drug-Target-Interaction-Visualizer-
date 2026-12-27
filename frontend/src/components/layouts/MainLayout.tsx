@@ -45,7 +45,7 @@ export const MainLayout: React.FC = () => {
             <button onClick={() => navigate('/compound-search')} className="icon-button" aria-label="Search compounds"><Search className="h-4 w-4" /></button>
             <button onClick={() => navigate('/notifications')} className="icon-button notification-button" aria-label="Notifications"><Bell className="h-4 w-4" />{unread > 0 && <span />}</button>
             <button onClick={() => navigate('/settings')} className="icon-button" aria-label="Settings"><Settings className="h-4 w-4" /></button>
-            <button onClick={() => navigate('/profile')} className="profile-button" aria-label="Open profile">SH</button>
+            <button onClick={() => navigate('/profile')} className="profile-button" aria-label="Open profile">R</button>
           </div>
         </header>
         <main className="main-content"><Outlet /></main>

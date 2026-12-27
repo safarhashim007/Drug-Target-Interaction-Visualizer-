@@ -55,9 +55,9 @@ binding-pose, residue, toxicity and confidence wording. Do not narrate those as
 findings. The targeted captures are not an endorsement of every dashboard panel.
 See the [readiness record](FINAL_PRODUCT_READINESS.md#portfolio-walkthrough--2026-12-26).
 
-## Recording script — video pending
+## Recording script and captured demo
 
-**No screen video was recorded.** The available computer API supported native
+**A native Mac recording is now available:** [silent edited demo](demo/molevia-research-demo.mp4). The owner started recording and the agent operated the app. Setup/debugger footage, save dialogs and audio were removed. The original fallback below describes the earlier tool limitation. The available computer API supported native
 accessibility controls, screenshots and audio recording, with no screen-video
 recording method. The following is a script for a future recording, not footage.
 

@@ -1,3 +1,4 @@
+from tests.helpers import authenticated_test_client
 """
 Comprehensive Test Suite for Version 3.7 - Lead Optimization & SAR Intelligence.
 """
@@ -18,7 +19,7 @@ def app() -> Any:
 
 @pytest.fixture
 def client(app: Any) -> Any:
-    return app.test_client()
+    return authenticated_test_client(app)
 
 
 # ── AI Module Unit Tests ──────────────────────────────────────────────────────
