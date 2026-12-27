@@ -108,8 +108,10 @@ Open **http://localhost:3000**. The frontend proxies API requests to Flask on
 port **5001**. PubChem/RCSB lookups require internet access; Redis has an in-memory
 fallback. Passkeys require a compatible authenticator and correct origin settings.
 
-Alternatively, populate `.env` then run `docker compose up --build` and open
-**http://localhost**. A public hosted deployment has not been verified.
+Container deployments use secure session cookies and require an HTTPS origin
+configured through `PUBLIC_BASE_URL` (Render supplies `RENDER_EXTERNAL_URL`).
+The development instructions above support local HTTP. Hosted deployment remains
+unverified until its smoke checks pass.
 
 ## Five-minute demo
 
@@ -165,3 +167,14 @@ terms; imported sources can have different licenses. See the dataset protocol.
 
 Molevia is for computational research and education. Outputs require expert
 interpretation and experimental validation before scientific or clinical use.
+
+## API access and disposable demo storage
+
+Both API prefixes require a verified server session for research data. Bootstrap
+CSRF with `GET /api/v1/auth/session`, sign in through `/auth/login`, and send the
+returned token as `X-CSRF-Token` on subsequent mutations. Health and version are
+public. Login is limited to five attempts per minute across both prefixes.
+
+Render demo mode disables passkeys and clearly labels project storage as
+disposable. SQLite provides consistency on one filesystem, not durable storage
+on Render Free. Use public demonstration molecules only.

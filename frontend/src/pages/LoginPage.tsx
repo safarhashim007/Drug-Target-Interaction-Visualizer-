@@ -21,7 +21,7 @@ import {
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated, setAuthenticated } = useAppStore();
+  const { setAuthenticated } = useAppStore();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -35,14 +35,15 @@ export const LoginPage: React.FC = () => {
 
   // Automatically open workspace if user is already authenticated
   useEffect(() => {
-    if (isAuthenticated) {
-      navigate('/', { replace: true });
-    }
-  }, [isAuthenticated, navigate]);
-
-  useEffect(() => {
-    isPlatformPasskeyAvailable().then(setTouchIdAvailable).catch(() => setTouchIdAvailable(false));
-  }, []);
+    let active = true;
+    apiClient.get('/auth/session').then(async (data: any) => {
+      if (!active) return;
+      setAuthenticated(data.authenticated === true);
+      if (data.authenticated) navigate(destination, { replace: true });
+      if (data.passkeys_enabled) setTouchIdAvailable(await isPlatformPasskeyAvailable());
+    }).catch(() => { if (active) setTouchIdAvailable(false); });
+    return () => { active = false; };
+  }, [navigate, destination, setAuthenticated]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

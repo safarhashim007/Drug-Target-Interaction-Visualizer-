@@ -9,7 +9,6 @@ import hashlib
 import json
 import os
 import sqlite3
-import urllib.parse
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, Iterator, Optional
@@ -26,10 +25,10 @@ try:
     from webauthn.helpers.structs import (
         AuthenticatorAttachment,
         AuthenticatorSelectionCriteria,
-        PublicKeyCredentialDescriptor,
         ResidentKeyRequirement,
         UserVerificationRequirement,
     )
+
     HAS_WEBAUTHN = True
 except ImportError:
     HAS_WEBAUTHN = False
@@ -61,7 +60,9 @@ class StoredCredential:
 
 
 class PasskeyService:
-    def __init__(self, database_path: str, rp_id: str, rp_name: str, origins: Iterable[str]) -> None:
+    def __init__(
+        self, database_path: str, rp_id: str, rp_name: str, origins: Iterable[str]
+    ) -> None:
         self.database_path = database_path
         self.rp_id = rp_id
         self.rp_name = rp_name
@@ -79,8 +80,7 @@ class PasskeyService:
 
     def _initialize_database(self) -> None:
         with self._connection() as connection:
-            connection.execute(
-                """
+            connection.execute("""
                 CREATE TABLE IF NOT EXISTS passkeys (
                     credential_id BLOB PRIMARY KEY,
                     user_name TEXT NOT NULL,
@@ -90,15 +90,18 @@ class PasskeyService:
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     last_used_at TEXT
                 )
-                """
-            )
+                """)
             # Ensure person_name column exists if upgraded
             cursor = connection.execute("PRAGMA table_info(passkeys)")
             columns = {row["name"] for row in cursor.fetchall()}
             if "person_name" not in columns:
-                connection.execute("ALTER TABLE passkeys ADD COLUMN person_name TEXT DEFAULT 'Primary Researcher (Master Key)'")
+                connection.execute(
+                    "ALTER TABLE passkeys ADD COLUMN person_name TEXT DEFAULT 'Primary Researcher (Master Key)'"
+                )
 
-            connection.execute("CREATE INDEX IF NOT EXISTS idx_passkeys_user ON passkeys(user_name)")
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_passkeys_user ON passkeys(user_name)"
+            )
 
     @staticmethod
     def _user_id(user_name: str) -> bytes:
@@ -132,7 +135,9 @@ class PasskeyService:
             "max_capacity": 1,
         }
 
-    def registration_options(self, user_name: str, challenge: bytes, rp_id: Optional[str] = None) -> Dict[str, Any]:
+    def registration_options(
+        self, user_name: str, challenge: bytes, rp_id: Optional[str] = None
+    ) -> Dict[str, Any]:
         target_rp_id = rp_id or self.rp_id
         options = generate_registration_options(
             rp_id=target_rp_id,
@@ -150,7 +155,9 @@ class PasskeyService:
         )
         return self._json_options(options)
 
-    def authentication_options(self, challenge: bytes, rp_id: Optional[str] = None) -> Dict[str, Any]:
+    def authentication_options(
+        self, challenge: bytes, rp_id: Optional[str] = None
+    ) -> Dict[str, Any]:
         target_rp_id = rp_id or self.rp_id
         options = generate_authentication_options(
             rp_id=target_rp_id,
@@ -210,7 +217,9 @@ class PasskeyService:
         credential_id = base64url_to_bytes(credential.get("rawId", ""))
         stored = self._credential_by_id(credential_id)
         if stored is None:
-            raise PasskeyError("This fingerprint is not recognized as the registered master biometric key.")
+            raise PasskeyError(
+                "This fingerprint is not recognized as the registered master biometric key."
+            )
         verification = verify_authentication_response(
             credential=credential,
             expected_challenge=challenge,
@@ -243,18 +252,9 @@ class PasskeyService:
         normalized = origin.rstrip("/")
         if normalized in self.origins:
             return
-        parsed = urllib.parse.urlparse(normalized)
-        hostname = parsed.hostname or ""
-        effective_rp = rp_id or self.rp_id
-        if (
-            hostname in ("localhost", "127.0.0.1")
-            or hostname.endswith(".onrender.com")
-            or hostname.endswith(".vercel.app")
-            or hostname.endswith(".molevia.ai")
-            or (effective_rp and (hostname == effective_rp or hostname.endswith(f".{effective_rp}")))
-        ):
-            return
-        raise PasskeyError(f"Website origin '{normalized}' is not authorized to use Molevia passkeys.")
+        raise PasskeyError(
+            f"Website origin '{normalized}' is not authorized to use Molevia passkeys."
+        )
 
     def _credential_by_id(self, credential_id: bytes) -> Optional[StoredCredential]:
         with self._connection() as connection:
@@ -271,7 +271,11 @@ class PasskeyService:
             public_key=bytes(row["public_key"]),
             sign_count=int(row["sign_count"]),
             user_name=str(row["user_name"]),
-            person_name=str(row["person_name"]) if row["person_name"] is not None else "Primary Researcher (Master Key)",
+            person_name=(
+                str(row["person_name"])
+                if row["person_name"] is not None
+                else "Primary Researcher (Master Key)"
+            ),
             created_at=str(row["created_at"]),
             last_used_at=str(row["last_used_at"]) if row["last_used_at"] is not None else None,
         )

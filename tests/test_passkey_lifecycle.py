@@ -21,7 +21,10 @@ def isolated_app(tmp_path):
     config = type(
         "IsolatedPasskeyConfig",
         (TestingConfig,),
-        {"PASSKEY_DATABASE_PATH": str(tmp_path / "passkeys.sqlite3")},
+        {
+            "PASSKEY_DATABASE_PATH": str(tmp_path / "passkeys.sqlite3"),
+            "WEBAUTHN_ORIGINS": "http://localhost",
+        },
     )
     return create_app(config)
 
@@ -43,8 +46,8 @@ def authenticated_client(isolated_app):
 def test_unauthenticated_passkey_management_and_expired_challenge(isolated_app):
     client = isolated_app.test_client()
     assert client.get("/api/v1/auth/passkeys/status").status_code == 401
-    assert client.post("/api/v1/auth/passkeys/delete").status_code == 400
-    assert client.post("/api/v1/auth/passkeys/registration/options").status_code == 400
+    assert client.post("/api/v1/auth/passkeys/delete").status_code == 401
+    assert client.post("/api/v1/auth/passkeys/registration/options").status_code == 401
     response = client.post("/api/v1/auth/passkeys/authentication/verify", json={})
     assert response.status_code == 401
     assert "expired" in response.get_json()["error"].lower()
@@ -68,9 +71,7 @@ def test_passkey_registration_authentication_and_revocation(
         assert kwargs["expected_rp_id"] == "localhost"
         assert kwargs["expected_origin"] == "http://localhost"
         assert kwargs["require_user_verification"] is True
-        return SimpleNamespace(
-            credential_id=raw_id, credential_public_key=public_key, sign_count=1
-        )
+        return SimpleNamespace(credential_id=raw_id, credential_public_key=public_key, sign_count=1)
 
     monkeypatch.setattr(passkey_service, "verify_registration_response", verify_registration)
     payload = {"credential": {"id": "fixture"}, "person_name": "Test researcher"}
@@ -106,33 +107,53 @@ def test_passkey_registration_authentication_and_revocation(
     assert stored.sign_count == 2
     assert stored.last_used_at is not None
     assert service.has_passkey(user)
-    assert client.post("/api/v1/auth/passkeys/authentication/verify", json=assertion).status_code == 401
+    assert (
+        client.post("/api/v1/auth/passkeys/authentication/verify", json=assertion).status_code
+        == 401
+    )
 
     assert client.post("/api/v1/auth/passkeys/delete").get_json()["success"] is True
     assert client.get("/api/v1/auth/passkeys/status").get_json()["enrolled"] is False
     assert not service.has_passkey(user)
     assert client.post("/api/v1/auth/passkeys/authentication/options").status_code == 200
-    assert client.post("/api/v1/auth/passkeys/authentication/verify", json=assertion).status_code == 401
-
-
-def test_origin_rejected_before_registration_verification(tmp_path):
-    service = PasskeyService(
-        str(tmp_path / "keys.db"), "localhost", "Test", ["http://localhost"]
+    assert (
+        client.post("/api/v1/auth/passkeys/authentication/verify", json=assertion).status_code
+        == 401
     )
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://unrelated.invalid",
+        "https://other.onrender.com",
+        "https://other.vercel.app",
+        "https://other.molevia.ai",
+    ],
+)
+def test_origin_rejected_before_registration_verification(tmp_path, origin):
+    service = PasskeyService(str(tmp_path / "keys.db"), "localhost", "Test", ["http://localhost"])
     with pytest.raises(PasskeyError, match="not authorized"):
-        service.verify_registration("user", {}, b"challenge", "https://unrelated.invalid")
+        service.verify_registration("user", {}, b"challenge", origin)
+
+
+def test_passkey_rp_uses_configuration_not_forwarded_host(authenticated_client):
+    response = authenticated_client.post(
+        "/api/v1/auth/passkeys/registration/options",
+        headers={"X-Forwarded-Host": "other.onrender.com"},
+    )
+    assert response.status_code == 200
+    assert response.get_json()["rp"]["id"] == "localhost"
 
 
 def test_legacy_passkey_schema_migration(tmp_path):
     path = tmp_path / "legacy.db"
     with closing(sqlite3.connect(path)) as db, db:
-        db.execute(
-            """CREATE TABLE passkeys (
+        db.execute("""CREATE TABLE passkeys (
                 credential_id BLOB PRIMARY KEY, user_name TEXT NOT NULL,
                 public_key BLOB NOT NULL, sign_count INTEGER NOT NULL,
                 created_at TEXT NOT NULL, last_used_at TEXT
-            )"""
-        )
+            )""")
         db.execute(
             "INSERT INTO passkeys VALUES (?, ?, ?, ?, ?, ?)",
             (b"old-id", "old-user", b"old-key", 1, "2026-01-01", None),

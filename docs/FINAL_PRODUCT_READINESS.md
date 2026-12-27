@@ -154,3 +154,17 @@ See the [Render deployment assessment](DEPLOYMENT_READINESS.md) for concrete
 access, persistence, dependency and hosting gates. No paid resources, account
 agreements, credentials, permissions or public development-server exposure were
 changed as part of the portfolio work.
+
+## Deployment hardening follow-up
+
+Server-side authorization and CSRF protections now cover the API; the frontend
+checks the server session. Explicit origins replace broad passkey-domain exceptions.
+The disposable Render demo disables passkeys, labels storage limits and uses
+SQLite project storage with a single threaded application worker. No persistent
+research-data guarantee is made. Dashboard scientific overclaims and fabricated
+placeholder scores were removed. The fresh npm audit reports zero vulnerabilities.
+
+The agent completed the updated local browser workflow and saved an aspirin PDF
+while the owner started native screen recording. The recording has not yet been
+received or inspected, so video remains pending. See the deployment assessment
+for the distinction between local verification and hosted readiness.

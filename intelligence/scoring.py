@@ -9,9 +9,10 @@ Methodology: Molevia AI Computational Prioritization Framework
 """
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 from intelligence.confidence import calculate_confidence
+from intelligence.decision_engine import generate_scientific_decision
 from intelligence.evidence_fusion import (
     calculate_confidence_v1_1,
     calculate_target_aware_druglikeness,
@@ -22,7 +23,6 @@ from intelligence.evidence_fusion_v1_2 import (
     fuse_hierarchical_evidence_v1_2,
 )
 from intelligence.explanations import generate_explanations
-from intelligence.decision_engine import generate_scientific_decision
 from intelligence.models import (
     CandidatePriority,
     ComponentScore,
@@ -37,8 +37,7 @@ from intelligence.normalization import (
     normalize_target_confidence,
 )
 from intelligence.penalties import evaluate_penalties
-from intelligence.target_profiles import get_target_profile, resolve_target_class
-from specificity.models import SpecificityClassification
+from intelligence.target_profiles import get_target_profile
 
 # ── MIIS-1.0 Fixed Component Weights (Sum = 1.00) ─────────────────────────
 WEIGHT_BINDING_AFFINITY_V1_0 = 0.30
@@ -371,13 +370,13 @@ def _calculate_miis_v1_1(
     if gate_passed:
         explanations.insert(
             0,
-            f"Target Engagement Gate PASSED (G={g_target:.2f} >= 0.40): Confirmed biophysical interaction "
-            f"with {profile.target_class.value} active cleft.",
+            f"Heuristic gate passed (G={g_target:.2f} >= 0.40): Internal score threshold met; target engagement is not established "
+            f"for the {profile.target_class.value} context.",
         )
     else:
         explanations.insert(
             0,
-            f"Target Engagement Gate NOT SATISFIED (G={g_target:.2f} < 0.40): Insufficient target-specific binding "
+            f"Heuristic gate not satisfied (G={g_target:.2f} < 0.40): Insufficient target-specific binding "
             f"evidence; score capped to prevent false-positive inflation.",
         )
 
@@ -449,6 +448,7 @@ def _calculate_miis_v1_2(
 
     # 2. Evaluate Chemical Space Applicability Domain
     from evidence.applicability import evaluate_applicability_domain
+
     smiles_for_eval = compound_smiles or "CC(=O)Oc1ccccc1C(=O)O"
     ad_result = evaluate_applicability_domain(smiles_for_eval, descriptors)
 
@@ -464,6 +464,7 @@ def _calculate_miis_v1_2(
     elif compound_smiles:
         try:
             from specificity.counterfactuals import evaluate_ctse
+
             ctse_eval = evaluate_ctse(
                 smiles=compound_smiles,
                 requested_target=target_symbol_clean,
@@ -475,18 +476,39 @@ def _calculate_miis_v1_2(
             msi = ctse_eval.msi
         except Exception:
             # Safe fallback if CTSE evaluation encounters error
-            from specificity.specificity import compute_msi
             from specificity.models import TargetEvaluation
-            dummy_target = TargetEvaluation(target_symbol_clean, target_symbol_clean, profile.target_class.value, profile.target_class.value, norm_aff / 10.0, 0.5, "M", is_requested=True)
+            from specificity.specificity import compute_msi
+
+            dummy_target = TargetEvaluation(
+                target_symbol_clean,
+                target_symbol_clean,
+                profile.target_class.value,
+                profile.target_class.value,
+                norm_aff / 10.0,
+                0.5,
+                "M",
+                is_requested=True,
+            )
             msi = compute_msi(dummy_target, [], [])
     else:
-        from specificity.specificity import compute_msi
         from specificity.models import TargetEvaluation
-        dummy_target = TargetEvaluation(target_symbol_clean, target_symbol_clean, profile.target_class.value, profile.target_class.value, norm_aff / 10.0, 0.5, "M", is_requested=True)
+        from specificity.specificity import compute_msi
+
+        dummy_target = TargetEvaluation(
+            target_symbol_clean,
+            target_symbol_clean,
+            profile.target_class.value,
+            profile.target_class.value,
+            norm_aff / 10.0,
+            0.5,
+            "M",
+            is_requested=True,
+        )
         msi = compute_msi(dummy_target, [], [])
 
     # 4. Evaluate Cross-Modal Evidence Agreement & Conflict Detection
     from evidence.agreement import evaluate_cross_modal_agreement
+
     agreement = evaluate_cross_modal_agreement(
         affinity_data=affinity_data,
         docking_data=docking_data,
@@ -602,7 +624,9 @@ def _calculate_miis_v1_2(
             raw_value=msi.to_dict() if hasattr(msi, "to_dict") else msi,
             normalized_score=msi.msi_score if hasattr(msi, "msi_score") else 50.0,
             weight=0.15,
-            weighted_contribution=round((msi.msi_score if hasattr(msi, "msi_score") else 50.0) * 0.15, 2),
+            weighted_contribution=round(
+                (msi.msi_score if hasattr(msi, "msi_score") else 50.0) * 0.15, 2
+            ),
             status=msi.classification.value if hasattr(msi, "classification") else "EVALUATED",
             unit="MSI [0-100]",
         ),
@@ -615,12 +639,12 @@ def _calculate_miis_v1_2(
     if gate_passed:
         explanations.insert(
             0,
-            f"Target Engagement Gate PASSED (G={g_target:.2f} >= 0.40): Confirmed biophysical interaction with {profile.target_class.value} active cleft.",
+            f"Heuristic gate passed (G={g_target:.2f} >= 0.40): Internal score threshold met; target engagement is not established for the {profile.target_class.value} context.",
         )
     else:
         explanations.insert(
             0,
-            f"Target Engagement Gate NOT SATISFIED (G={g_target:.2f} < 0.40): Score capped to prevent false-positive decoy inflation.",
+            f"Heuristic gate not satisfied (G={g_target:.2f} < 0.40): Score capped to prevent false-positive decoy inflation.",
         )
 
     # Add CTSE Specificity insight
@@ -742,4 +766,3 @@ def calculate_miis(
             compound_smiles=compound_smiles,
             compound_name=compound_name,
         )
-

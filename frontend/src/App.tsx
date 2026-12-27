@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import apiClient from '@/services/apiClient';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAppStore } from '@/store/useAppStore';
@@ -32,14 +33,34 @@ const queryClient = new QueryClient({
 });
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated } = useAppStore();
+  const { isAuthenticated, setAuthenticated } = useAppStore();
+  const [checked, setChecked] = useState(false);
+  const [sessionError, setSessionError] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    let active = true;
+    apiClient.get('/auth/session').then((data: any) => {
+      if (active) {
+        setAuthenticated(data.authenticated === true);
+        setDemoMode(data.demo_mode === true);
+        setChecked(true);
+      }
+    }).catch(() => { if (active) setSessionError(true); });
+    const expired = () => setAuthenticated(false);
+    window.addEventListener('molevia:session-expired', expired);
+    return () => { active = false; window.removeEventListener('molevia:session-expired', expired); };
+  }, [setAuthenticated]);
+
+  if (sessionError) return <p role="alert" className="p-6">Could not verify your session. Refresh to retry.</p>;
+  if (!checked) return <p role="status" className="p-6">Checking session…</p>;
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  return <>{children}</>;
+  return <>{demoMode && <div role="note" className="bg-amber-100 p-3 text-center text-sm text-amber-950">Disposable research demo. Projects may reset when the service restarts. Passkeys are disabled. Use public demonstration data only.</div>}{children}</>;
 };
 
 export const App: React.FC = () => {

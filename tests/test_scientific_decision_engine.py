@@ -1,3 +1,4 @@
+from tests.helpers import authenticated_test_client
 """
 Unit and integration tests for Molevia Intelligence Layer v1 — Explainable Scientific Decision Engine.
 
@@ -27,7 +28,7 @@ from intelligence.scoring import calculate_miis
 def client():
     app = create_app()
     app.config["TESTING"] = True
-    with app.test_client() as client:
+    with authenticated_test_client(app) as client:
         yield client
 
 

@@ -135,7 +135,7 @@ export const MoleviaIntelligencePanel: React.FC<MoleviaIntelligencePanelProps> =
                       : 'bg-amber-50 text-amber-700 border-amber-200'
                   }`}
                 >
-                  {miis.engagement_gate_passed ? 'Gate: Passed' : 'Gate: Gated'}
+                  {miis.engagement_gate_passed ? 'Heuristic gate: Passed' : 'Heuristic gate: Not met'}
                 </span>
               )}
             </div>
@@ -182,7 +182,7 @@ export const MoleviaIntelligencePanel: React.FC<MoleviaIntelligencePanelProps> =
 
           <div className="space-y-1 pt-2 border-t border-gray-100 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-gray-500 font-medium">Confidence ($C$):</span>
+              <span className="text-gray-500 font-medium">Heuristic confidence:</span>
               <span className="font-mono font-bold text-emerald-700">
                 {Math.round(miis.confidence * 100)}%
               </span>
@@ -342,7 +342,7 @@ export const MoleviaIntelligencePanel: React.FC<MoleviaIntelligencePanelProps> =
         </div>
       )}
 
-      {/* ── Scientific Decision Engine Card (Intelligence Layer v1) ── */}
+      {/* ── Heuristic decision aid Card (Intelligence Layer v1) ── */}
       {miis.decision && (
         <div className="rounded-2xl bg-white border border-emerald-500/30 overflow-hidden shadow-xs relative z-10 space-y-4 p-5">
           {/* Decision Header */}
@@ -353,7 +353,7 @@ export const MoleviaIntelligencePanel: React.FC<MoleviaIntelligencePanelProps> =
               </div>
               <div>
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">
-                  Scientific Decision Engine
+                  Heuristic decision aid
                 </span>
                 <h3 className="text-sm font-black text-gray-900 tracking-tight">
                   {miis.decision.action_label}
@@ -382,7 +382,7 @@ export const MoleviaIntelligencePanel: React.FC<MoleviaIntelligencePanelProps> =
                     : 'bg-red-500'
                 }`}
               />
-              {miis.decision.status}
+              Internal status: {miis.decision.status}
             </span>
           </div>
 
@@ -397,7 +397,7 @@ export const MoleviaIntelligencePanel: React.FC<MoleviaIntelligencePanelProps> =
             <div className="p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-200/60 space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Key Biophysical Assets & Strengths</span>
+                <span>Descriptor and screening observations</span>
               </div>
               <ul className="space-y-1.5 text-[11.5px] text-emerald-950/90 leading-snug">
                 {miis.decision.key_strengths.map((strength, sIdx) => (
@@ -413,7 +413,7 @@ export const MoleviaIntelligencePanel: React.FC<MoleviaIntelligencePanelProps> =
             <div className="p-3.5 rounded-xl bg-amber-50/40 border border-amber-200/60 space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Preclinical Bottlenecks & Liabilities</span>
+                <span>Research limitations and alerts</span>
               </div>
               <ul className="space-y-1.5 text-[11.5px] text-amber-950/90 leading-snug">
                 {miis.decision.critical_liabilities.map((liability, lIdx) => (
@@ -431,7 +431,7 @@ export const MoleviaIntelligencePanel: React.FC<MoleviaIntelligencePanelProps> =
             <div className="p-3.5 rounded-xl bg-white border border-gray-200/80 space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-gray-900">
                 <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
-                <span>Actionable Laboratory & In Silico Next Steps</span>
+                <span>Suggested follow-up for expert review</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                 {miis.decision.actionable_recommendations.map((rec, rIdx) => (

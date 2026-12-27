@@ -7,6 +7,7 @@ TestingConfig, ProductionConfig) with explicit type hints and default values.
 
 import os
 from typing import Final, Type
+from urllib.parse import urlparse
 
 
 class BaseConfig:
@@ -29,13 +30,27 @@ class BaseConfig:
     # Authentication secrets must be provisioned explicitly in every environment.
     AUTH_DEMO_USERNAME: str = os.environ.get("AUTH_DEMO_USERNAME", "")
     AUTH_DEMO_PASSWORD: str = os.environ.get("AUTH_DEMO_PASSWORD", "")
-    WEBAUTHN_RP_ID: str = os.environ.get("WEBAUTHN_RP_ID", "localhost")
+    PUBLIC_BASE_URL: str = os.environ.get("PUBLIC_BASE_URL") or os.environ.get(
+        "RENDER_EXTERNAL_URL", ""
+    )
+    DEMO_MODE: bool = os.environ.get("DEMO_MODE", "true" if os.environ.get("APP_ENV") == "production" else "false").lower() == "true"
+    PASSKEYS_ENABLED: bool = (
+        os.environ.get("PASSKEYS_ENABLED", "false" if DEMO_MODE else "true").lower() == "true"
+    )
+    PROJECT_DATABASE_PATH: str = os.environ.get(
+        "PROJECT_DATABASE_PATH",
+        os.path.join(os.path.dirname(__file__), "instance", "projects.sqlite3"),
+    )
+    WEBAUTHN_RP_ID: str = os.environ.get(
+        "WEBAUTHN_RP_ID", urlparse(PUBLIC_BASE_URL).hostname or "localhost"
+    )
     WEBAUTHN_RP_NAME: str = os.environ.get("WEBAUTHN_RP_NAME", "Molevia AI")
     WEBAUTHN_ORIGINS: str = os.environ.get(
         "WEBAUTHN_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5001"
     )
     PASSKEY_DATABASE_PATH: str = os.environ.get(
-        "PASSKEY_DATABASE_PATH", os.path.join(os.path.dirname(__file__), "instance", "passkeys.sqlite3")
+        "PASSKEY_DATABASE_PATH",
+        os.path.join(os.path.dirname(__file__), "instance", "passkeys.sqlite3"),
     )
 
     # ── PubChem API ──────────────────────────────────────────────────────
@@ -74,7 +89,12 @@ class BaseConfig:
     HTTP_BACKOFF_FACTOR: float = float(os.environ.get("HTTP_BACKOFF_FACTOR", 0.5))
 
     # ── Security & CORS & Rate Limiting ───────────────────────────────────
-    CORS_ALLOWED_ORIGINS: str = os.environ.get("CORS_ALLOWED_ORIGINS", "*")
+    CORS_ALLOWED_ORIGINS: str = os.environ.get(
+        "CORS_ALLOWED_ORIGINS",
+        PUBLIC_BASE_URL
+        or PUBLIC_BASE_URL
+        or "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5001",
+    )
     RATE_LIMIT_DEFAULT: str = os.environ.get("RATE_LIMIT_DEFAULT", "10000 per minute")
 
     # ── Input Validation ─────────────────────────────────────────────────
@@ -106,6 +126,7 @@ class TestingConfig(BaseConfig):
     SSL_VERIFY: bool = False
     REDIS_ENABLED: bool = False
     LOG_LEVEL: str = "WARNING"
+    RATELIMIT_ENABLED: bool = False
 
 
 class ProductionConfig(BaseConfig):
@@ -158,7 +179,26 @@ def validate_auth_config(config_class: Type[BaseConfig]) -> None:
     if len(secret_key) < 32 or secret_key.startswith(("your-secure-", "dev-secret-")):
         raise RuntimeError("SECRET_KEY must be a fresh random value of at least 32 characters")
     if len(password) < 12 or password.casefold() == username.casefold():
-        raise RuntimeError("AUTH_DEMO_PASSWORD must be at least 12 characters and differ from username")
+        raise RuntimeError(
+            "AUTH_DEMO_PASSWORD must be at least 12 characters and differ from username"
+        )
+    if not config_class.DEBUG:
+        url = urlparse(config_class.PUBLIC_BASE_URL)
+        if (
+            url.scheme != "https"
+            or not url.hostname
+            or url.username
+            or url.password
+            or url.path not in {"", "/"}
+            or url.query
+            or url.fragment
+        ):
+            raise RuntimeError("PUBLIC_BASE_URL must be the public HTTPS origin")
+        origins = [origin.strip() for origin in config_class.CORS_ALLOWED_ORIGINS.split(",")]
+        if not origins or any(
+            not origin or "*" in origin or urlparse(origin).scheme != "https" for origin in origins
+        ):
+            raise RuntimeError("Production CORS origins must be explicit HTTPS origins")
 
 
 # Default active Config reference for backward compatibility
