@@ -168,3 +168,11 @@ The agent completed the updated local browser workflow and saved an aspirin PDF
 while the owner started native screen recording. The recording has not yet been
 received or inspected, so video remains pending. See the deployment assessment
 for the distinction between local verification and hosted readiness.
+
+### Reviewed demo recording
+
+The saved native Mac recording was inspected and edited into an approximately
+81-second silent clip at `docs/demo/molevia-research-demo.mp4`. Setup/debugger
+footage and save dialogs were cut. Audio was removed. The clip shows actual
+aspirin analysis, ethanol comparison and report generation, followed by the
+exported report view. This is an edited local walkthrough, not hosted validation.

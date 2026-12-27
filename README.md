@@ -45,8 +45,10 @@ explicitly marks missing evidence “Not evaluated.” Rank does not establish p
 Download the [actual one-page A4 PDF exported in the walkthrough](docs/examples/aspirin-cox2-research-report.pdf).*
 
 Follow the [demo guide and recording script](docs/DEMO_GUIDE.md).
-**Demo video: pending** — the available computer tool exposes screenshots and
-audio capture, but no screen-video recording API. No video is claimed here.
+[Watch the real, silent research demo](docs/demo/molevia-research-demo.mp4).
+The owner started native Mac recording; the agent operated the app. The edited
+clip excludes setup/debugger footage and save dialogs, and includes the exported
+report view. It contains no audio.
 
 ## Research evidence
 

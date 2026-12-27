@@ -81,3 +81,11 @@ ethanol comparison, report generation and PDF export. Video publication remains
 pending receipt and inspection of the saved file. The attempted automatic recorder
 was blocked by a browser security warning and native recorder timeout; neither
 was bypassed. No recording is claimed as reviewed yet.
+
+### Reviewed demo recording
+
+The saved native Mac recording was inspected and edited into an approximately
+81-second silent clip at `docs/demo/molevia-research-demo.mp4`. Setup/debugger
+footage and save dialogs were cut. Audio was removed. The clip shows actual
+aspirin analysis, ethanol comparison and report generation, followed by the
+exported report view. This is an edited local walkthrough, not hosted validation.
