@@ -176,3 +176,26 @@ The saved native Mac recording was inspected and edited into an approximately
 footage and save dialogs were cut. Audio was removed. The clip shows actual
 aspirin analysis, ethanol comparison and report generation, followed by the
 exported report view. This is an edited local walkthrough, not hosted validation.
+
+## Hosted verification — 2026-12-27
+
+The existing Render service in the owner-selected workspace was verified on the
+**free** plan. PR #7 merged as `5620c864ce584927e766582737c6d70fc6bb99f0`.
+Render deployment `dep-dcoe5unb9u1s73eu5i9g` reached `live` for that exact commit.
+Live URL: https://drug-target-visualizer.onrender.com
+
+Fresh username/password and signing-key values were generated securely and
+provisioned through Render without displaying them or committing them. Existing
+environment settings were preserved. No paid resources or account agreements
+were created. Credential values remain in the owner's Render environment settings.
+
+Hosted checks passed: HTTPS health; anonymous API rejection; disposable-demo
+flags; disabled passkeys; fresh-credential login; aspirin/COX2 descriptor analysis;
+aspirin/ethanol comparison with separate descriptor-derived scores; SPA routes
+`/` and `/reports`; missing-CSRF rejection; logout; and API rejection after logout.
+
+This was an automated hosted API/route smoke test. The PDF layout and recorded
+browser workflow were verified locally; an end-to-end hosted browser/PDF test,
+load test, cold-start timing and restart-persistence test were not performed.
+Free-host storage remains disposable, and no scientific validation is implied.
+The earlier pending-deployment entries above are historical pre-deployment records.

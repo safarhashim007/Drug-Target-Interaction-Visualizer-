@@ -2,6 +2,10 @@
 
 Evidence-aware molecular exploration and prioritization for research.
 
+**[Live research-beta demo](https://drug-target-visualizer.onrender.com)** — sign-in required.
+Credentials are managed privately in Render; they are never published here.
+The free service can sleep when idle and its demo storage is disposable.
+
 [![CI](https://github.com/safarhashim007/Drug-Target-Interaction-Visualizer-/actions/workflows/ci.yml/badge.svg)](https://github.com/safarhashim007/Drug-Target-Interaction-Visualizer-/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -112,8 +116,8 @@ fallback. Passkeys require a compatible authenticator and correct origin setting
 
 Container deployments use secure session cookies and require an HTTPS origin
 configured through `PUBLIC_BASE_URL` (Render supplies `RENDER_EXTERNAL_URL`).
-The development instructions above support local HTTP. Hosted deployment remains
-unverified until its smoke checks pass.
+The development instructions above support local HTTP. Targeted hosted smoke checks passed for commit `5620c86`; see the
+[deployment verification record](docs/DEPLOYMENT_READINESS.md#hosted-verification--2026-12-27).
 
 ## Five-minute demo
 
