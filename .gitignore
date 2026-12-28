@@ -60,3 +60,8 @@ instance/*.sqlite3
 data/real/affinity/raw/
 data/real/affinity/processed/*.csv
 models/research/
+
+# Optional Solubility v1.0 local artifacts (never commit weights or data)
+.solubility-v1/
+solubility-bundle/
+*.skops
