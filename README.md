@@ -26,6 +26,15 @@ Native Vina/GNINA execution is not bundled. BBB and solubility artifacts use
 synthetic rule-labelled training data. Displayed screening confidence is not
 calibrated assay evidence. See [readiness and limits](docs/FINAL_PRODUCT_READINESS.md).
 
+## Molecular Solubility v1.0 — separate ESOL research module
+
+The opt-in ESOL-trained Random Forest release predicts aqueous logS from SMILES.
+See [local inference, saved evaluation and reproducibility](docs/solubility-v1/README.md),
+[licensing and attribution](docs/solubility-v1/LICENSE-NOTICE.md), and the
+[Hugging Face model](https://huggingface.co/ssaff666/molecular-solubility) (authorized access if private).
+This does not replace the current synthetic ADMET solubility path; trained weights
+and raw datasets are not included in GitHub. No Space is deployed by this integration.
+
 ## See the research workspace
 
 Real app captures from the existing local Brave session on **2026-12-26**.
